@@ -105,39 +105,39 @@
 
 ### 2.1 Shared Resource Mapping Package (`pkg/scanners/terraformcommon`)
 
-- [ ] **Tests first (`pkg/scanners/terraformcommon/*_test.go`):**
+- [x] **Tests first (`pkg/scanners/terraformcommon/*_test.go`):**
   - Resource mappers for `tls_*`, AWS (`aws_kms_key`, `aws_acm_certificate`, `aws_lb_listener` TLS policy table, `aws_cloudfront_distribution`, `aws_api_gateway_domain_name`, `aws_opensearch_domain`, `aws_s3_bucket_server_side_encryption_configuration`, `aws_ebs_volume`, `aws_rds_cluster`, `aws_dynamodb_table`, `aws_key_pair`), Azure (`azurerm_key_vault_key`, `azurerm_key_vault_certificate`, `azurerm_application_gateway`, `azurerm_storage_account`), GCP (`google_kms_crypto_key`, `google_compute_ssl_policy`, `google_certificate_manager_certificate`), Vault (`vault_transit_secret_backend_key`, `vault_pki_secret_backend_*`).
   - X.509 PEM certificate parser (using programmatically generated synthetic certs in tests) and SSH public key parser (`golang.org/x/crypto/ssh`).
   - Sensitive attribute blocklist (`*private_key*`, `*secret*`, `*password*`, `*passphrase*`, `*token*`, `*pkcs12*`, `key_material`).
-- [ ] **Implement (`pkg/scanners/terraformcommon`):** Pure-Go mappers, cloud TLS policy tables, cert/SSH metadata extractors, sensitive-field filter.
+- [x] **Implement (`pkg/scanners/terraformcommon`):** Pure-Go mappers, cloud TLS policy tables, cert/SSH metadata extractors, sensitive-field filter.
 
 ### 2.2 Terraform HCL Scanner (`pkg/scanners/terraformhcl`, `cmd/dirac-scanner-terraform-hcl`)
 
-- [ ] **Tests first (`pkg/scanners/terraformhcl/*_test.go`, `testdata/terraform-hcl/`):**
+- [x] **Tests first (`pkg/scanners/terraformhcl/*_test.go`, `testdata/terraform-hcl/`):**
   - Golden tests for `.tf`, `.tf.json`, `.tfvars` covering all providers in §2.1.
   - Static resolution of `var.<name>` defaults and `local.<name>` from sibling context files; unresolved expressions produce `confidence: LOW` with `additionalContext`.
   - Inline PEM certificate metadata extraction and inline private-key flagging with zero leaked key bytes.
   - `FuzzTerraformHCLScan` ensuring zero panics on malformed HCL.
-- [ ] **Implement:** `hashicorp/hcl/v2` AST walker + thin `cmd/dirac-scanner-terraform-hcl/main.go`.
+- [x] **Implement:** `hashicorp/hcl/v2` AST walker + thin `cmd/dirac-scanner-terraform-hcl/main.go`.
 
 ### 2.3 Terraform / OpenTofu Plan JSON Scanner (`pkg/scanners/terraformplan`, `cmd/dirac-scanner-terraform-plan`)
 
-- [ ] **Tests first (`pkg/scanners/terraformplan/*_test.go`, `testdata/terraform-plan/`):**
+- [x] **Tests first (`pkg/scanners/terraformplan/*_test.go`, `testdata/terraform-plan/`):**
   - `Match()` accepts Terraform and OpenTofu plan JSON; rejects state JSON and unrelated JSON.
   - Extracts resolved crypto assets from `planned_values.root_module` and nested `child_modules[]`.
   - Correlates `resource_changes[]` to attach `dirac:tf.action` (`create`/`update`/`delete`/`replace`/`no-op`) and handles `after_unknown`.
   - Respects `after_sensitive`: records non-secret crypto metadata without ever copying sensitive values.
   - Rejects overly deep JSON nesting cleanly (T3); `FuzzTerraformPlanScan`.
-- [ ] **Implement:** Streaming/bounded `encoding/json` plan scanner + `cmd/dirac-scanner-terraform-plan/main.go`.
+- [x] **Implement:** Streaming/bounded `encoding/json` plan scanner + `cmd/dirac-scanner-terraform-plan/main.go`.
 
 ### 2.4 Terraform / OpenTofu State JSON Scanner (`pkg/scanners/terraformstate`, `cmd/dirac-scanner-terraform-state`)
 
-- [ ] **Tests first (`pkg/scanners/terraformstate/*_test.go`, `testdata/terraform-state/`):**
+- [x] **Tests first (`pkg/scanners/terraformstate/*_test.go`, `testdata/terraform-state/`):**
   - `Match()` accepts State v4 (`version: 4`, `lineage`, `resources`) and `show -json` state (`format_version`, `values.root_module`, no `resource_changes`); rejects plan JSON and unrelated JSON.
   - Parses provisioned X.509 certs (`subjectName`, `issuerName`, `notValidBefore`, `notValidAfter`, `sha256_fingerprint`, signature alg, public key) and SSH public keys.
   - **T2 strict test:** Generate a real synthetic RSA/ECDSA keypair in memory inside the test, embed its PEM private key into a synthetic `.tfstate` fixture, scan it, and assert: `private-key` metadata (algorithm, bit size, format) IS present while **zero substrings** of the PEM body appear in `ScanResponse`, CBOM, or logs.
   - `FuzzTerraformStateScan`.
-- [ ] **Implement:** State v4 + `show -json` scanner + `cmd/dirac-scanner-terraform-state/main.go`.
+- [x] **Implement:** State v4 + `show -json` scanner + `cmd/dirac-scanner-terraform-state/main.go`.
 
 **M2 Checkpoint:** All 3 Terraform/OpenTofu plugins build with `CGO_ENABLED=0`, pass golden/security/fuzz tests and >= 80% coverage, and emit schema-valid CycloneDX 1.7 CBOMs via `dirac scan`.
 

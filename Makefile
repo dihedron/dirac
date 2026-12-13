@@ -31,10 +31,12 @@ build:
 ## plugins: Build all scanner plugin binaries (CGO_ENABLED=0)
 plugins:
 	@mkdir -p $(PLUGIN_DIR)
+	@chmod 755 $(PLUGIN_DIR)
 	@for s in $(SCANNERS); do \
 		if [ -d "./cmd/dirac-scanner-$$s" ]; then \
 			echo "Building dirac-scanner-$$s..."; \
 			CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o $(PLUGIN_DIR)/dirac-scanner-$$s ./cmd/dirac-scanner-$$s || exit 1; \
+			chmod 755 $(PLUGIN_DIR)/dirac-scanner-$$s; \
 		fi; \
 	done
 
@@ -70,6 +72,9 @@ cover:
 ## fuzz: Run short smoke fuzzing across all fuzz targets
 fuzz:
 	CGO_ENABLED=0 go test -fuzz=FuzzRedactionFilter -fuzztime=15s ./internal/redaction
+	CGO_ENABLED=0 go test -fuzz=FuzzTerraformHCLScan -fuzztime=15s ./pkg/scanners/terraformhcl
+	CGO_ENABLED=0 go test -fuzz=FuzzTerraformPlanScan -fuzztime=15s ./pkg/scanners/terraformplan
+	CGO_ENABLED=0 go test -fuzz=FuzzTerraformStateScan -fuzztime=15s ./pkg/scanners/terraformstate
 
 ## bench: Run benchmarks
 bench:
