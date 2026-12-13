@@ -1,0 +1,14 @@
+# Binaries and build outputs
+/bin/
+/dist/
+/dirac
+/dirac-scanner-*
+*.exe
+*.out
+coverage.txt
+coverage.html
+
+# Temporary files
+*.tmp
+*.swp
+.DS_Store

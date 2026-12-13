@@ -1,0 +1,193 @@
+syntax = "proto3";
+
+package dirac.scanner.v1;
+
+option go_package = "github.com/dihedron/dirac/pkg/pluginapi/scannerv1;scannerv1";
+
+service ScannerService {
+  // Describe returns static metadata and file-matching hints for the scanner.
+  rpc Describe(DescribeRequest) returns (DescribeResponse);
+
+  // Match inspects a file path and header prefix to confirm whether this
+  // scanner should process the file (used for ambiguous extensions like .json, .yml, .py).
+  rpc Match(MatchRequest) returns (MatchResponse);
+
+  // Scan analyzes one file (with optional read-only sibling context) and
+  // returns normalized cryptographic findings and relations.
+  rpc Scan(ScanRequest) returns (ScanResponse);
+
+  // Health reports plugin liveness.
+  rpc Health(HealthRequest) returns (HealthResponse);
+}
+
+message DescribeRequest {}
+
+message DescribeResponse {
+  string id = 1;                         // e.g. "terraform-hcl"
+  string name = 2;                       // Human-readable name
+  string version = 3;                    // SemVer of the plugin
+  string description = 4;
+  repeated string extensions = 5;        // Lowercase with dot, e.g. ".tf", ".json"
+  repeated string filename_globs = 6;    // e.g. "ansible.cfg", "*.tfstate*"
+  bool requires_content_match = 7;       // True if host must call Match() before Scan()
+  uint64 max_file_size_bytes = 8;        // 0 = use host default
+  repeated string capabilities = 9;      // e.g. "constant-folding", "x509-parse"
+}
+
+message MatchRequest {
+  string relative_path = 1;              // Forward-slash relative path from scan root
+  bytes header_sample = 2;               // Up to 8 KiB prefix of file contents
+  uint64 total_size_bytes = 3;
+}
+
+message MatchResponse {
+  bool matched = 1;
+  string reason = 2;                     // Diagnostic explanation for debug logs
+}
+
+message ScanRequest {
+  string relative_path = 1;              // Relative path from scan root (never absolute)
+  bytes content = 2;                     // UTF-8 text content of the target file
+  map<string, string> options = 3;       // Scanner-specific options (e.g. include_tests=true)
+  repeated ContextFile context_files = 4;// Optional sibling files (e.g. same-package .go, variables.tf)
+}
+
+message ContextFile {
+  string relative_path = 1;
+  bytes content = 2;
+}
+
+message ScanResponse {
+  repeated CryptoAsset assets = 1;
+  repeated AssetRelation relations = 2;
+  repeated Diagnostic diagnostics = 3;
+}
+
+enum AssetType {
+  ASSET_TYPE_UNSPECIFIED = 0;
+  ASSET_TYPE_ALGORITHM = 1;
+  ASSET_TYPE_CERTIFICATE = 2;
+  ASSET_TYPE_PROTOCOL = 3;
+  ASSET_TYPE_RELATED_CRYPTO_MATERIAL = 4;
+}
+
+enum Confidence {
+  CONFIDENCE_UNSPECIFIED = 0;
+  CONFIDENCE_HIGH = 1;
+  CONFIDENCE_MEDIUM = 2;
+  CONFIDENCE_LOW = 3;
+}
+
+message CryptoAsset {
+  string local_id = 1;                   // Plugin-local ID for referencing in AssetRelation
+  string name = 2;                       // Canonical or descriptive name, e.g. "AES-256-GCM"
+  AssetType asset_type = 3;
+  string oid = 4;                        // Optional ASN.1 OID
+
+  oneof properties {
+    AlgorithmProperties algorithm = 5;
+    CertificateProperties certificate = 6;
+    ProtocolProperties protocol = 7;
+    RelatedCryptoMaterialProperties material = 8;
+  }
+
+  repeated Occurrence occurrences = 9;
+  Confidence confidence = 10;
+  map<string, string> attributes = 11;   // Mapped to dirac:* CycloneDX properties
+}
+
+message AlgorithmProperties {
+  string primitive = 1;                  // ae, block-cipher, stream-cipher, hash, mac, signature, kdf, kem, pke, key-agree, drbg, xof, other
+  string algorithm_family = 2;           // e.g. "AES", "SHA-2", "RSA", "ECDSA", "ML-KEM"
+  string parameter_set_identifier = 3;   // e.g. "256", "2048", "768"
+  string elliptic_curve = 4;             // CycloneDX 1.7 field, e.g. "secp256r1", "ed25519", "x25519"
+  string execution_environment = 5;      // software-plain-text, hardware-hsm, tpm, tee, etc.
+  string implementation_platform = 6;    // generic, x86_64, arm64, etc.
+  string mode = 7;                       // gcm, cbc, ctr, ccm, ecb, etc.
+  string padding = 8;                    // pkcs1v15, oaep, pss, pkcs7, raw, etc.
+  repeated string crypto_functions = 9;  // encrypt, decrypt, sign, verify, keygen, digest, tag, encapsulate, decapsulate, keyderive
+  optional int32 classical_security_level = 10;
+  optional int32 nist_quantum_security_level = 11;
+}
+
+message CertificateProperties {
+  string subject_name = 1;
+  string issuer_name = 2;
+  string not_valid_before = 3;           // RFC 3339 timestamp
+  string not_valid_after = 4;            // RFC 3339 timestamp
+  string certificate_format = 5;         // e.g. "X.509"
+  string certificate_extension = 6;      // e.g. "pem", "crt"
+  string sha256_fingerprint = 7;         // Hex fingerprint (non-secret identifier)
+  string signature_algorithm_local_id = 8;
+  string subject_public_key_local_id = 9;
+}
+
+message ProtocolProperties {
+  string type = 1;                       // tls, ssh, ipsec, ike, other
+  string version = 2;                    // e.g. "1.2", "1.3"
+  string tls_server_name = 3;
+  repeated CipherSuite cipher_suites = 4;
+  repeated string crypto_local_ids = 5;  // References to cert/key local_ids
+}
+
+message CipherSuite {
+  string name = 1;                       // e.g. "TLS_AES_256_GCM_SHA384"
+  repeated string algorithm_local_ids = 2;
+  repeated string identifiers = 3;       // Hex identifiers, e.g. "0x13, 0x02"
+}
+
+message RelatedCryptoMaterialProperties {
+  string type = 1;                       // private-key, public-key, secret-key, key, certificate-signing-request, password, token, seed
+  string id = 2;                         // Non-secret identifier (key ARN, KMS key ID, fingerprint)
+  string state = 3;                      // pre-activation, active, suspended, deactivated, compromised, destroyed
+  optional int32 size = 4;               // Size in bits
+  string format = 5;                     // PEM, DER, OpenSSH, JWK, PKCS12, etc.
+  string algorithm_local_id = 6;         // Algorithm associated with this key/material
+  string secured_by_mechanism = 7;       // e.g. "HSM", "KMS", "AES-256-GCM"
+  string secured_by_algorithm_local_id = 8;
+  // NOTE: Raw key bytes / PEM private key contents are NEVER part of this schema.
+}
+
+message Occurrence {
+  string location = 1;                   // Relative file path
+  uint32 line = 2;                       // 1-based line number (0 if unavailable)
+  uint32 offset = 3;                     // 0-based byte offset within line or file
+  string symbol = 4;                     // Function, HCL resource address, Ansible task name, JSON path
+  string additional_context = 5;         // Concise non-secret context (max 256 chars)
+}
+
+enum RelationType {
+  RELATION_TYPE_UNSPECIFIED = 0;
+  RELATION_TYPE_USES = 1;
+  RELATION_TYPE_SIGNED_BY = 2;
+  RELATION_TYPE_SECURED_BY = 3;
+  RELATION_TYPE_CONTAINS_KEY = 4;
+}
+
+message AssetRelation {
+  string from_local_id = 1;
+  string to_local_id = 2;
+  RelationType type = 3;
+}
+
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  SEVERITY_INFO = 1;
+  SEVERITY_WARNING = 2;
+  SEVERITY_ERROR = 3;
+}
+
+message Diagnostic {
+  Severity severity = 1;
+  string code = 2;
+  string message = 3;
+  string location = 4;
+  uint32 line = 5;
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  bool healthy = 1;
+  string status = 2;
+}

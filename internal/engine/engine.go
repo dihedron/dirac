@@ -1,0 +1,480 @@
+// Package engine orchestrates safe directory walking, two-stage file routing,
+// sibling context attachment, concurrent plugin dispatch, defense-in-depth
+// redaction, and CycloneDX 1.7 CBOM assembly.
+package engine
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"path"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/dihedron/dirac/internal/cbom"
+	"github.com/dihedron/dirac/internal/pluginhost"
+	"github.com/dihedron/dirac/internal/redaction"
+	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+)
+
+const (
+	goContextBudgetBytes = 2 * 1024 * 1024
+	tfContextBudgetBytes = 1 * 1024 * 1024
+)
+
+// ScannerClient is the minimal plugin interface required by Engine.
+type ScannerClient interface {
+	ID() string
+	Metadata() *scannerv1.DescribeResponse
+	Match(ctx context.Context, req *scannerv1.MatchRequest) (*scannerv1.MatchResponse, error)
+	Scan(ctx context.Context, req *scannerv1.ScanRequest) (*scannerv1.ScanResponse, error)
+}
+
+// ManagedPluginAdapter adapts a *pluginhost.ManagedPlugin to ScannerClient.
+type ManagedPluginAdapter struct {
+	Plugin *pluginhost.ManagedPlugin
+}
+
+// ID returns the plugin's canonical ID.
+func (a ManagedPluginAdapter) ID() string { return a.Plugin.Info.ID }
+
+// Metadata returns the plugin's DescribeResponse.
+func (a ManagedPluginAdapter) Metadata() *scannerv1.DescribeResponse { return a.Plugin.Metadata() }
+
+// Match delegates to the managed plugin's Match RPC.
+func (a ManagedPluginAdapter) Match(ctx context.Context, req *scannerv1.MatchRequest) (*scannerv1.MatchResponse, error) {
+	return a.Plugin.Match(ctx, req)
+}
+
+// Scan delegates to the managed plugin's Scan RPC.
+func (a ManagedPluginAdapter) Scan(ctx context.Context, req *scannerv1.ScanRequest) (*scannerv1.ScanResponse, error) {
+	return a.Plugin.Scan(ctx, req)
+}
+
+// WrapManager adapts all running plugins in a pluginhost.Manager to ScannerClients.
+func WrapManager(mgr *pluginhost.Manager) []ScannerClient {
+	all := mgr.All()
+	out := make([]ScannerClient, 0, len(all))
+	for _, p := range all {
+		out = append(out, ManagedPluginAdapter{Plugin: p})
+	}
+	return out
+}
+
+// Config configures a scan Engine run.
+type Config struct {
+	Scanners       []ScannerClient
+	ExcludeGlobs   []string
+	NoGitIgnore    bool
+	IncludeTests   bool
+	FollowSymlinks bool
+	MaxFileSize    int64
+	Concurrency    int
+	FileTimeout    time.Duration
+	FailOnError    bool
+	DiracVersion   string
+	Deterministic  bool
+	Pretty         bool
+	Logger         *slog.Logger
+}
+
+// Result summarizes a completed scan run.
+type Result struct {
+	CBOM         []byte
+	FilesScanned int
+	FilesErrored int
+	Diagnostics  []*scannerv1.Diagnostic
+}
+
+// Engine coordinates file discovery, plugin routing, and CBOM generation.
+type Engine struct {
+	cfg Config
+}
+
+// New constructs a new scan Engine.
+func New(cfg Config) *Engine {
+	if cfg.MaxFileSize <= 0 {
+		cfg.MaxFileSize = defaultMaxSize
+	}
+	if cfg.Concurrency <= 0 {
+		cfg.Concurrency = runtime.NumCPU()
+		if cfg.Concurrency < 1 {
+			cfg.Concurrency = 1
+		}
+	}
+	if cfg.FileTimeout <= 0 {
+		cfg.FileTimeout = 30 * time.Second
+	}
+	if cfg.Logger == nil {
+		cfg.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+	}
+	return &Engine{cfg: cfg}
+}
+
+type scanJob struct {
+	file    discoveredFile
+	scanner ScannerClient
+}
+
+type scanOutcome struct {
+	result      cbom.ScannerResult
+	diagnostics []*scannerv1.Diagnostic
+	err         error
+}
+
+// Run walks all targets, routes files to matching scanners, scrubs outputs,
+// and returns the encoded CycloneDX 1.7 CBOM.
+func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
+	if len(targets) == 0 {
+		return nil, fmt.Errorf("engine: at least one target path is required")
+	}
+
+	files, targetName, err := walkTargets(targets, walkOptions{
+		excludeGlobs:   e.cfg.ExcludeGlobs,
+		noGitIgnore:    e.cfg.NoGitIgnore,
+		followSymlinks: e.cfg.FollowSymlinks,
+		maxFileSize:    e.cfg.MaxFileSize,
+		logger:         e.cfg.Logger,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Index files by directory for bounded sibling context attachment.
+	dirIndex := make(map[string][]discoveredFile)
+	for _, f := range files {
+		dir := path.Dir(f.relPath)
+		dirIndex[dir] = append(dirIndex[dir], f)
+	}
+
+	// Route candidate files across scanners (two-stage: extension/glob then Match).
+	var jobs []scanJob
+	for _, f := range files {
+		if err := ctx.Err(); err != nil {
+			return nil, fmt.Errorf("scan cancelled during routing: %w", err)
+		}
+		candidates := matchingCandidates(f.relPath, e.cfg.Scanners)
+		if len(candidates) == 0 {
+			continue
+		}
+		header, err := readHeaderSample(f.absPath)
+		if err != nil {
+			e.cfg.Logger.Warn("failed to read file header", "path", f.relPath, "error", err)
+			continue
+		}
+		if isLikelyBinary(header) {
+			continue
+		}
+		for _, sc := range candidates {
+			meta := sc.Metadata()
+			if meta != nil && meta.GetMaxFileSizeBytes() > 0 && uint64(f.size) > meta.GetMaxFileSizeBytes() {
+				continue
+			}
+			if meta != nil && meta.GetRequiresContentMatch() {
+				mctx, cancel := context.WithTimeout(ctx, e.cfg.FileTimeout)
+				mresp, err := sc.Match(mctx, &scannerv1.MatchRequest{
+					RelativePath:   f.relPath,
+					HeaderSample:   header,
+					TotalSizeBytes: uint64(f.size),
+				})
+				cancel()
+				if err != nil {
+					e.cfg.Logger.Warn("plugin match error", "plugin_id", sc.ID(), "path", f.relPath, "error", err)
+					continue
+				}
+				if !mresp.GetMatched() {
+					continue
+				}
+			}
+			jobs = append(jobs, scanJob{file: f, scanner: sc})
+		}
+	}
+
+	// Execute scan jobs concurrently with a bounded worker pool.
+	jobCh := make(chan scanJob)
+	outcomeCh := make(chan scanOutcome, len(jobs))
+
+	var wg sync.WaitGroup
+	workers := e.cfg.Concurrency
+	if len(jobs) < workers {
+		workers = len(jobs)
+	}
+	if workers < 1 {
+		workers = 1
+	}
+
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for job := range jobCh {
+				outcomeCh <- e.executeJob(ctx, job, dirIndex)
+			}
+		}()
+	}
+
+	go func() {
+		defer close(jobCh)
+		for _, j := range jobs {
+			select {
+			case <-ctx.Done():
+				return
+			case jobCh <- j:
+			}
+		}
+	}()
+
+	wg.Wait()
+	close(outcomeCh)
+
+	scannedFiles := make(map[string]struct{})
+	var (
+		results      []cbom.ScannerResult
+		allDiags     []*scannerv1.Diagnostic
+		filesErrored int
+		firstErr     error
+	)
+
+	for out := range outcomeCh {
+		if out.err != nil {
+			filesErrored++
+			if firstErr == nil {
+				firstErr = out.err
+			}
+			continue
+		}
+		for _, a := range out.result.Response.GetAssets() {
+			for _, occ := range a.GetOccurrences() {
+				if occ.GetLocation() != "" {
+					scannedFiles[occ.GetLocation()] = struct{}{}
+				}
+			}
+		}
+		results = append(results, out.result)
+		allDiags = append(allDiags, out.diagnostics...)
+	}
+
+	if e.cfg.FailOnError && filesErrored > 0 {
+		return nil, fmt.Errorf("scan failed on %d file(s): %w", filesErrored, firstErr)
+	}
+
+	totalScanned := len(files)
+	if len(scannedFiles) > totalScanned {
+		totalScanned = len(scannedFiles)
+	}
+
+	builder := cbom.NewBuilder(cbom.Options{
+		TargetName:    targetName,
+		DiracVersion:  e.cfg.DiracVersion,
+		FilesScanned:  totalScanned,
+		FilesErrored:  filesErrored,
+		Deterministic: e.cfg.Deterministic,
+		Pretty:        e.cfg.Pretty,
+	})
+	for _, r := range results {
+		builder.AddResult(r)
+	}
+
+	raw, err := builder.EncodeJSON()
+	if err != nil {
+		return nil, err
+	}
+
+	return &Result{
+		CBOM:         raw,
+		FilesScanned: totalScanned,
+		FilesErrored: filesErrored,
+		Diagnostics:  allDiags,
+	}, nil
+}
+
+func (e *Engine) executeJob(ctx context.Context, job scanJob, dirIndex map[string][]discoveredFile) scanOutcome {
+	content, err := os.ReadFile(job.file.absPath)
+	if err != nil {
+		e.cfg.Logger.Error("read target file", "path", job.file.relPath, "error", err)
+		return scanOutcome{err: fmt.Errorf("read %s: %w", job.file.relPath, err)}
+	}
+
+	ctxFiles := buildContextFiles(job.file, job.scanner.ID(), dirIndex)
+	allowedPaths := map[string]struct{}{job.file.relPath: {}}
+	for _, cf := range ctxFiles {
+		allowedPaths[cf.RelativePath] = struct{}{}
+	}
+
+	opts := map[string]string{}
+	if e.cfg.IncludeTests {
+		opts["include_tests"] = "true"
+	}
+
+	sctx, cancel := context.WithTimeout(ctx, e.cfg.FileTimeout)
+	defer cancel()
+
+	resp, err := job.scanner.Scan(sctx, &scannerv1.ScanRequest{
+		RelativePath: job.file.relPath,
+		Content:      content,
+		Options:      opts,
+		ContextFiles: ctxFiles,
+	})
+	if err != nil {
+		e.cfg.Logger.Error("plugin scan failed", "plugin_id", job.scanner.ID(), "path", job.file.relPath, "error", err)
+		return scanOutcome{err: err}
+	}
+
+	// Defense-in-depth scrubbing (Threat T2) and path validation (Threat T6).
+	redaction.ScrubResponse(resp)
+	extraDiags := sanitizeLocations(resp, allowedPaths, job.scanner.ID())
+
+	meta := job.scanner.Metadata()
+	scannerName := "dirac-scanner-" + job.scanner.ID()
+	scannerVersion := "0.0.0"
+	if meta != nil {
+		if meta.GetName() != "" {
+			scannerName = meta.GetName()
+		}
+		if meta.GetVersion() != "" {
+			scannerVersion = meta.GetVersion()
+		}
+	}
+
+	diags := append([]*scannerv1.Diagnostic(nil), resp.GetDiagnostics()...)
+	diags = append(diags, extraDiags...)
+
+	return scanOutcome{
+		result: cbom.ScannerResult{
+			ScannerID:      job.scanner.ID(),
+			ScannerName:    scannerName,
+			ScannerVersion: scannerVersion,
+			Response:       resp,
+		},
+		diagnostics: diags,
+	}
+}
+
+func matchingCandidates(relPath string, scanners []ScannerClient) []ScannerClient {
+	ext := strings.ToLower(path.Ext(relPath))
+	base := path.Base(relPath)
+	var out []ScannerClient
+	for _, sc := range scanners {
+		meta := sc.Metadata()
+		if meta == nil {
+			continue
+		}
+		matched := false
+		for _, e := range meta.GetExtensions() {
+			if strings.ToLower(e) == ext {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			for _, g := range meta.GetFilenameGlobs() {
+				if ok, _ := path.Match(g, base); ok {
+					matched = true
+					break
+				}
+				if ok, _ := path.Match(g, relPath); ok {
+					matched = true
+					break
+				}
+			}
+		}
+		if matched {
+			out = append(out, sc)
+		}
+	}
+	return out
+}
+
+func buildContextFiles(target discoveredFile, scannerID string, dirIndex map[string][]discoveredFile) []*scannerv1.ContextFile {
+	siblings := dirIndex[path.Dir(target.relPath)]
+	if len(siblings) <= 1 {
+		return nil
+	}
+
+	var budget int64
+	var want func(rel string) bool
+	switch scannerID {
+	case "go":
+		budget = goContextBudgetBytes
+		want = func(rel string) bool {
+			return strings.HasSuffix(rel, ".go") && !strings.HasSuffix(rel, "_test.go")
+		}
+	case "terraform-hcl":
+		budget = tfContextBudgetBytes
+		want = func(rel string) bool {
+			base := strings.ToLower(path.Base(rel))
+			return base == "variables.tf" || base == "locals.tf" || strings.HasSuffix(base, ".auto.tfvars") || strings.HasSuffix(base, ".auto.tfvars.json")
+		}
+	default:
+		return nil
+	}
+
+	var (
+		out  []*scannerv1.ContextFile
+		used int64
+	)
+	for _, sib := range siblings {
+		if sib.relPath == target.relPath || !want(sib.relPath) {
+			continue
+		}
+		if used+sib.size > budget {
+			break
+		}
+		data, err := os.ReadFile(sib.absPath)
+		if err != nil {
+			continue
+		}
+		used += int64(len(data))
+		out = append(out, &scannerv1.ContextFile{
+			RelativePath: sib.relPath,
+			Content:      data,
+		})
+	}
+	return out
+}
+
+// sanitizeLocations strips any Occurrence.Location that escapes the workspace
+// or points outside the scanned file and its attached context (Threat T6).
+func sanitizeLocations(resp *scannerv1.ScanResponse, allowed map[string]struct{}, scannerID string) []*scannerv1.Diagnostic {
+	if resp == nil {
+		return nil
+	}
+	var diags []*scannerv1.Diagnostic
+	for _, asset := range resp.Assets {
+		if asset == nil {
+			continue
+		}
+		clean := make([]*scannerv1.Occurrence, 0, len(asset.Occurrences))
+		for _, occ := range asset.Occurrences {
+			if occ == nil {
+				continue
+			}
+			loc := filepath.ToSlash(path.Clean(occ.Location))
+			if loc == "." || strings.HasPrefix(loc, "/") || strings.HasPrefix(loc, "..") {
+				diags = append(diags, &scannerv1.Diagnostic{
+					Severity: scannerv1.Severity_SEVERITY_WARNING,
+					Code:     "INVALID_OCCURRENCE_PATH",
+					Message:  fmt.Sprintf("scanner %s returned unsafe location %q; dropped", scannerID, occ.Location),
+				})
+				continue
+			}
+			if _, ok := allowed[loc]; !ok {
+				diags = append(diags, &scannerv1.Diagnostic{
+					Severity: scannerv1.Severity_SEVERITY_WARNING,
+					Code:     "UNEXPECTED_OCCURRENCE_PATH",
+					Message:  fmt.Sprintf("scanner %s returned location %q outside scanned file; dropped", scannerID, occ.Location),
+				})
+				continue
+			}
+			occ.Location = loc
+			clean = append(clean, occ)
+		}
+		asset.Occurrences = clean
+	}
+	return diags
+}
