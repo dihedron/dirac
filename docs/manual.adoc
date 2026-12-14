@@ -172,6 +172,8 @@ dirac scan --plugin-dir ./bin/plugins --scanners terraform-hcl,go --deterministi
 | Omit volatile `timestamp` and derive a deterministic `serialNumber` for reproducible CI diffs.
 |===
 
+With several targets, each location starts with the name of its target directory (for a file target, its parent), followed by `-2`, `-3` and so on when names repeat.
+
 === `dirac plugin <verb>`
 
 * `dirac plugin list [--plugin-dir <dir>] [--json]` — Lists discovered plugins, verification status (`verified`, `unverified`, `failed`), binary path, and SHA-256 digest.

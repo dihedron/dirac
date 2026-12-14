@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -111,5 +113,26 @@ func TestJSONMatchSeesTheWholeFile(t *testing.T) {
 	res, err := engine.New(engine.Config{Scanners: []engine.ScannerClient{sc}, Logger: discardLogger()}).Run(context.Background(), []string{root})
 	if err != nil || res.FilesScanned != 2 {
 		t.Fatalf("scanned %+v, %v; want both files", res, err)
+	}
+}
+
+func TestTargetsDoNotShareContext(t *testing.T) {
+	// two projects of the same name, and a third one
+	root := t.TempDir()
+	writeFile(t, root, "one/infra/main.tf", []byte("a\n"))
+	writeFile(t, root, "two/infra/variables.tf", []byte("b\n"))
+	writeFile(t, root, "two/infra/main.tf", []byte("c\n"))
+	sc := &fakeScanner{meta: &scannerv1.DescribeResponse{Id: "terraform-hcl", Name: "fake", Extensions: []string{".tf"}}}
+	_, err := engine.New(engine.Config{Scanners: []engine.ScannerClient{sc}, Logger: discardLogger()}).
+		Run(context.Background(), []string{filepath.Join(root, "one", "infra"), filepath.Join(root, "two", "infra")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	slices.Sort(sc.seenPaths)
+	if want := []string{"infra-2/main.tf", "infra-2/variables.tf", "infra/main.tf"}; !slices.Equal(sc.seenPaths, want) {
+		t.Errorf("paths %q, want %q", sc.seenPaths, want)
+	}
+	if got := sc.seenCtx["infra/main.tf"]; len(got) != 0 {
+		t.Errorf("context of the first target came from the second: %q", got)
 	}
 }

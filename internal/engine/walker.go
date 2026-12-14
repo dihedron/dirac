@@ -83,6 +83,10 @@ func walkTargets(targets []string, opts walkOptions) ([]discoveredFile, string, 
 		}
 	}
 
+	if len(targets) > 1 {
+		prefixByRoot(all)
+	}
+
 	sort.Slice(all, func(i, j int) bool {
 		if all[i].relPath != all[j].relPath {
 			return all[i].relPath < all[j].relPath
@@ -90,6 +94,26 @@ func walkTargets(targets []string, opts walkOptions) ([]discoveredFile, string, 
 		return all[i].absPath < all[j].absPath
 	})
 	return all, targetName, nil
+}
+
+// prefixByRoot starts each path with the name of the directory its target is
+// in (with -2, -3... when names repeat), so that with several targets a finding
+// names its project and files of one never serve as context of another.
+func prefixByRoot(files []discoveredFile) {
+	prefixes := make(map[string]string)
+	taken := make(map[string]bool)
+	for i, f := range files {
+		prefix, ok := prefixes[f.root]
+		if !ok {
+			name := filepath.Base(f.root)
+			prefix = name
+			for n := 2; taken[prefix]; n++ {
+				prefix = fmt.Sprintf("%s-%d", name, n)
+			}
+			prefixes[f.root], taken[prefix] = prefix, true
+		}
+		files[i].relPath = prefix + "/" + f.relPath
+	}
 }
 
 func walkDir(realRoot, curDir, relDir string, ignorePatterns []string, visited map[string]struct{}, opts walkOptions, out *[]discoveredFile) error {
