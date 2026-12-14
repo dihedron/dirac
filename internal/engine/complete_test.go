@@ -98,3 +98,18 @@ func TestFailuresAreCountedAndOnlyScannedFilesReported(t *testing.T) {
 		t.Error("--fail-on-error accepted a scan with failures")
 	}
 }
+
+func TestJSONMatchSeesTheWholeFile(t *testing.T) {
+	root := t.TempDir()
+	body := []byte(`{"pad":"` + strings.Repeat("a ", 9000) + `","lineage":"x"}`)
+	writeFile(t, root, "big.tfstate", body)
+	writeFile(t, root, "big.json", body)
+	sc := &fakeScanner{meta: &scannerv1.DescribeResponse{Id: "fake", Name: "fake", Extensions: []string{".tfstate", ".json"}, RequiresContentMatch: true}}
+	sc.matchFn = func(req *scannerv1.MatchRequest) (*scannerv1.MatchResponse, error) {
+		return &scannerv1.MatchResponse{Matched: bytes.Contains(req.GetHeaderSample(), []byte(`"lineage"`))}, nil
+	}
+	res, err := engine.New(engine.Config{Scanners: []engine.ScannerClient{sc}, Logger: discardLogger()}).Run(context.Background(), []string{root})
+	if err != nil || res.FilesScanned != 2 {
+		t.Fatalf("scanned %+v, %v; want both files", res, err)
+	}
+}

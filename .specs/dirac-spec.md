@@ -112,7 +112,7 @@ flowchart LR
 1. CLI parses arguments via `github.com/jessevdk/go-flags`, initializes `log/slog`, and builds a root `context.Context` with cancellation (`SIGINT`/`SIGTERM`) and optional global timeout.
 2. `pluginhost` discovers plugin binaries matching `dirac-scanner-*` in configured plugin directories, validates filesystem permissions and SHA-256 checksums, starts each selected plugin once via `hashicorp/go-plugin` (`AutoMTLS`), and calls `Describe()`.
 3. `engine` walks target paths safely (skipping binary files, `.git`, excluded globs, oversized files, and symlink escapes).
-4. For each candidate file, `engine` routes by `Describe()` extensions/globs and—when extensions are ambiguous (`.json`, `.yml`, `.yaml`, `.py`)—calls `Match()` with the file path and an 8 KiB prefix.
+4. For each candidate file, `engine` routes by `Describe()` extensions/globs and—when extensions are ambiguous (`.json`, `.yml`, `.yaml`, `.py`)—calls `Match()` with the file path and the whole file for `.json` and Terraform state, otherwise an 8 KiB prefix.
 5. Matched files are dispatched concurrently to the relevant plugin(s) via `Scan()`.
 6. Returned findings pass through `internal/redaction` (defense-in-depth scrubbing), then into `internal/cbom` for normalization against the CycloneDX 1.7 cryptography registry, deduplication, deterministic sorting, and JSON serialization.
 7. Output is written atomically to `--output` (or stdout if `-`). All plugin subprocesses are cleanly terminated on exit.
@@ -270,7 +270,7 @@ message DescribeResponse {
 
 message MatchRequest {
   string relative_path = 1;              // Forward-slash relative path from scan root
-  bytes header_sample = 2;               // Up to 8 KiB prefix of file contents
+  bytes header_sample = 2;               // Up to 8 KiB prefix; the whole file for JSON and Terraform state
   uint64 total_size_bytes = 3;
 }
 

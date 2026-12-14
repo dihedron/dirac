@@ -382,7 +382,7 @@ func (x *DescribeResponse) GetCapabilities() []string {
 type MatchRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	RelativePath   string                 `protobuf:"bytes,1,opt,name=relative_path,json=relativePath,proto3" json:"relative_path,omitempty"` // Forward-slash relative path from scan root
-	HeaderSample   []byte                 `protobuf:"bytes,2,opt,name=header_sample,json=headerSample,proto3" json:"header_sample,omitempty"` // Up to 8 KiB prefix of file contents
+	HeaderSample   []byte                 `protobuf:"bytes,2,opt,name=header_sample,json=headerSample,proto3" json:"header_sample,omitempty"` // Up to 8 KiB prefix; the whole file for JSON and Terraform state
 	TotalSizeBytes uint64                 `protobuf:"varint,3,opt,name=total_size_bytes,json=totalSizeBytes,proto3" json:"total_size_bytes,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache

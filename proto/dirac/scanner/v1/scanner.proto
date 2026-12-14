@@ -36,7 +36,7 @@ message DescribeResponse {
 
 message MatchRequest {
   string relative_path = 1;              // Forward-slash relative path from scan root
-  bytes header_sample = 2;               // Up to 8 KiB prefix of file contents
+  bytes header_sample = 2;               // Up to 8 KiB prefix; the whole file for JSON and Terraform state
   uint64 total_size_bytes = 3;
 }
 

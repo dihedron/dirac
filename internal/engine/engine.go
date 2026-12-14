@@ -180,6 +180,16 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 		if isLikelyBinary(header) {
 			continue
 		}
+		// the keys that identify a Terraform plan or state can come after any
+		// amount of other JSON, so those files are matched on all their content
+		sample := header
+		if name := strings.ToLower(path.Base(f.relPath)); path.Ext(name) == ".json" || strings.Contains(name, ".tfstate") {
+			if sample, err = os.ReadFile(f.absPath); err != nil {
+				e.cfg.Logger.Error("read file to match", "path", f.relPath, "error", err)
+				fail(f, fmt.Errorf("read %s: %w", f.relPath, err))
+				continue
+			}
+		}
 		for _, sc := range candidates {
 			meta := sc.Metadata()
 			if meta != nil && meta.GetMaxFileSizeBytes() > 0 && uint64(f.size) > meta.GetMaxFileSizeBytes() {
@@ -189,7 +199,7 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 				mctx, cancel := context.WithTimeout(ctx, e.cfg.FileTimeout)
 				mresp, err := sc.Match(mctx, &scannerv1.MatchRequest{
 					RelativePath:   f.relPath,
-					HeaderSample:   header,
+					HeaderSample:   sample,
 					TotalSizeBytes: uint64(f.size),
 				})
 				cancel()
