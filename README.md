@@ -1,6 +1,6 @@
 # dirac
 
-A cryptographic asset scanner: it reads Terraform code, plans and state with out-of-process scanner plugins and writes a CycloneDX 1.7 Cryptography Bill of Materials (CBOM).
+A cryptographic asset scanner: it reads Terraform/OpenTofu HCL, plans, and state, Ansible playbooks and modules, and Go source files with out-of-process scanner plugins and writes a CycloneDX 1.7 Cryptography Bill of Materials (CBOM).
 
 ## Build
 
