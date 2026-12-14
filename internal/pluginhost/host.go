@@ -58,30 +58,63 @@ func Start(ctx context.Context, opts StartOptions) (*Manager, error) {
 		return nil, err
 	}
 
-	mgr := &Manager{
-		plugins: make(map[string]*ManagedPlugin, len(discovered)),
-		logger:  logger,
-	}
-
 	for _, dp := range discovered {
 		if dp.Status == VerificationFailed {
-			mgr.Close()
 			return nil, fmt.Errorf("%w: %s: %s", ErrSecurityVerification, dp.ID, dp.Reason)
 		}
 		if dp.Status == VerificationUnverified {
 			if !opts.AllowUnverifiedPlugins {
-				mgr.Close()
 				return nil, fmt.Errorf("%w: %s is unverified (%s); provide checksums.sha256 or pass --allow-unverified-plugins", ErrSecurityVerification, dp.ID, dp.Reason)
 			}
 			logger.Warn("launching unverified plugin", "plugin_id", dp.ID, "path", dp.Path)
 		}
+	}
 
-		mp, err := startManagedPlugin(ctx, dp, logger)
-		if err != nil {
-			mgr.Close()
-			return nil, err
+	type startResult struct {
+		mp  *ManagedPlugin
+		err error
+	}
+	results := make([]startResult, len(discovered))
+
+	launchCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	var (
+		wg       sync.WaitGroup
+		errOnce  sync.Once
+		firstErr error
+	)
+	for i, dp := range discovered {
+		wg.Add(1)
+		go func(i int, dp DiscoveredPlugin) {
+			defer wg.Done()
+			mp, err := startManagedPlugin(launchCtx, dp, logger)
+			if err != nil {
+				errOnce.Do(func() {
+					firstErr = err
+					cancel()
+				})
+			}
+			results[i] = startResult{mp: mp, err: err}
+		}(i, dp)
+	}
+	wg.Wait()
+
+	if firstErr != nil {
+		for _, res := range results {
+			if res.mp != nil {
+				res.mp.Close()
+			}
 		}
-		mgr.plugins[dp.ID] = mp
+		return nil, firstErr
+	}
+
+	mgr := &Manager{
+		plugins: make(map[string]*ManagedPlugin, len(discovered)),
+		logger:  logger,
+	}
+	for _, res := range results {
+		mgr.plugins[res.mp.Info.ID] = res.mp
 	}
 
 	return mgr, nil
