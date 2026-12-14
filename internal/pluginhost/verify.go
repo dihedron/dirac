@@ -116,6 +116,11 @@ func Discover(opts DiscoverOptions) ([]DiscoveredPlugin, error) {
 
 	foundByID := make(map[string]DiscoveredPlugin)
 	for _, dir := range dirs {
+		// a plugin path with no folder part would be looked up in PATH
+		dir, err := filepath.Abs(dir)
+		if err != nil {
+			return nil, fmt.Errorf("resolve plugin dir: %w", err)
+		}
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			if os.IsNotExist(err) {
