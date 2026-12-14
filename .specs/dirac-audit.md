@@ -19,10 +19,10 @@ The audit was written on `92cbdbc`, before PR #4. Findings were checked against 
 | 7 | Fixed on branch `AUD-07`, with tests. It limits the request only; the plugin response can still exceed the gRPC ceiling (backlog B3). |
 | 10 | Fixed on branch `AUD-09-10`, with tests. |
 | 11 | Fixed on branch `AUD-11`, with tests. APIs the pattern never matched are backlog B4. |
+| 12 | Fixed: `go.mod` earlier, the `README.md` introduction on branch `AUD-12`. |
 | 13, 14, 15 | Open; confirmed by reading the code, not reproduced. The startup time in 13 was not measured. |
 | 8 | Fixed on branch `AUD-08`: the validator and schemas are in `internal/cbom/cbomtest`, which only tests import. |
 | 9 | Fixed on branch `AUD-09-10`: `terraform-hcl` no longer takes every `.json` file. The read bytes are not cached between matching and scanning: that doubled peak memory on large state sets. |
-| 12 | `go.mod` is fixed (`go mod tidy` changes nothing); the `README.md` introduction is still out of date. |
 
 ---
 
