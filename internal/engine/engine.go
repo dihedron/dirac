@@ -195,42 +195,39 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 		}
 	}
 
-	// Execute scan jobs concurrently with a bounded worker pool.
-	jobCh := make(chan scanJob)
-	outcomeCh := make(chan scanOutcome, len(jobs))
+	// Execute scan jobs concurrently with a bounded worker pool. Each outcome
+	// goes to its job's slot, so the merge order does not depend on which
+	// plugin call finishes first.
+	jobCh := make(chan int)
+	outcomes := make([]scanOutcome, len(jobs))
 
 	var wg sync.WaitGroup
-	workers := e.cfg.Concurrency
-	if len(jobs) < workers {
-		workers = len(jobs)
-	}
-	if workers < 1 {
-		workers = 1
-	}
-
-	for i := 0; i < workers; i++ {
+	for range min(e.cfg.Concurrency, len(jobs)) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for job := range jobCh {
-				outcomeCh <- e.executeJob(ctx, job, dirIndex)
+			for i := range jobCh {
+				outcomes[i] = e.executeJob(ctx, jobs[i], dirIndex)
 			}
 		}()
 	}
 
-	go func() {
-		defer close(jobCh)
-		for _, j := range jobs {
-			select {
-			case <-ctx.Done():
-				return
-			case jobCh <- j:
-			}
+feed:
+	for i := range jobs {
+		select {
+		case <-ctx.Done():
+			break feed
+		case jobCh <- i:
 		}
-	}()
-
+	}
+	close(jobCh)
 	wg.Wait()
-	close(outcomeCh)
+
+	// a cancelled or timed out scan has files it never looked at: a CBOM of
+	// the rest would pass for a complete inventory
+	if err := ctx.Err(); err != nil {
+		return nil, fmt.Errorf("scan incomplete: %w", err)
+	}
 
 	scannedFiles := make(map[string]struct{})
 	var (
@@ -240,7 +237,7 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 		firstErr     error
 	)
 
-	for out := range outcomeCh {
+	for _, out := range outcomes {
 		if out.err != nil {
 			filesErrored++
 			if firstErr == nil {

@@ -180,7 +180,7 @@ Follows the `<object> <verb>` convention:
 | Code | Meaning |
 | --- | --- |
 | `0` | Success (CBOM emitted; partial file warnings allowed unless `--fail-on-error`) |
-| `1` | Runtime or scan error (I/O failure, parse error with `--fail-on-error`, plugin crash) |
+| `1` | Runtime or scan error (I/O failure, parse error with `--fail-on-error`, plugin crash, or a scan cancelled or timed out, which writes no CBOM) |
 | `2` | Invalid CLI usage, bad flags, or invalid configuration |
 | `3` | Security / plugin verification failure (checksum mismatch, unsafe permissions, handshake error) |
 
