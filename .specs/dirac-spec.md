@@ -336,7 +336,7 @@ message AlgorithmProperties {
   string algorithm_family = 2;           // e.g. "AES", "SHA-2", "RSA", "ECDSA", "ML-KEM"
   string parameter_set_identifier = 3;   // e.g. "256", "2048", "768"
   string elliptic_curve = 4;             // CycloneDX 1.7 field, e.g. "secp256r1", "ed25519", "x25519"
-  string execution_environment = 5;      // software-plain-text, hardware-hsm, tpm, tee, etc.
+  string execution_environment = 5;      // software-plain-ram, software-encrypted-ram, software-tee, hardware, other, unknown
   string implementation_platform = 6;    // generic, x86_64, arm64, etc.
   string mode = 7;                       // gcm, cbc, ctr, ccm, ecb, etc.
   string padding = 8;                    // pkcs1v15, oaep, pss, pkcs7, raw, etc.
@@ -500,7 +500,7 @@ An embedded, pure-Go registry aligns scanner outputs with CycloneDX 1.7 `cryptog
 ### 6.4 Deduplication & Determinism
 
 - **Canonical `bom-ref`:**
-  - `algorithm`: deterministic key from `(primitive, family, parameterSetIdentifier, ellipticCurve, mode, padding)` -> `crypto:alg:<slug>` (with short SHA-256 suffix when extended parameters differ).
+  - `algorithm`: deterministic key from `(primitive, family, parameterSetIdentifier, ellipticCurve, mode, padding, executionEnvironment)` -> `crypto:alg:<slug>-<short SHA-256 of the key>`. Family and curve aliases are normalized first; a curve, mode or padding the schema cannot name enters the key as written. The slug comes from family, curve or parameter set, and mode, not from the display name. When the family is unknown, the display name is part of the key and is the slug. Findings that share a `bom-ref` take the lexicographically smallest display name.
   - `protocol`: deterministic key from `(type, version, sorted cipher suite names)` -> `crypto:proto:<slug>`.
   - `certificate`: keyed by `sha256_fingerprint` when known, else by `(subject, issuer, location, symbol)` -> `crypto:cert:<id>`.
   - `related-crypto-material`: keyed by non-secret `id` (ARN/fingerprint) or `(type, algorithm, size, location, symbol)` -> `crypto:mat:<id>`.
