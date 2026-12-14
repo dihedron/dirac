@@ -222,7 +222,7 @@ Search order (first match per `<id>` wins; duplicate IDs in the *same* directory
 
 ### 5.4 Process Lifecycle & Resilience
 
-- Each selected plugin is spawned **once** per `dirac scan` run and reused across all routed files via concurrent gRPC calls.
+- Each selected plugin is spawned **once** per `dirac scan` run and reused across all routed files via concurrent gRPC calls. Plugins are all verified first, then started in parallel; if one fails to start, the others are shut down and the scan does not run.
 - Before spawning, the host strips sensitive environment variables (Section 10, Threat T4) and passes only an explicit minimal allowlist (`PATH`, `HOME`, `TMPDIR`, `LANG`, `TZ`, plus `DIRAC_PLUGIN`).
 - If a plugin crashes mid-scan:
   - In-flight RPCs on that plugin return an error recorded as a file diagnostic.

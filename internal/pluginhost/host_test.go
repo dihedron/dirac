@@ -367,3 +367,82 @@ func TestCorruptAutoManifestAndUnknownAllowlist(t *testing.T) {
 		}
 	})
 }
+
+func TestParallelStartAndCleanupOnPartialFailure(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	t.Run("starts multiple plugins concurrently and serves all", func(t *testing.T) {
+		dir := t.TempDir()
+		_, _, sumA := installMockPlugin(t, dir, "dirac-scanner-alpha", false)
+		_, _, sumB := installMockPlugin(t, dir, "dirac-scanner-beta", false)
+		_, _, sumC := installMockPlugin(t, dir, "dirac-scanner-gamma", false)
+		manifest := fmt.Sprintf("%s  dirac-scanner-alpha\n%s  dirac-scanner-beta\n%s  dirac-scanner-gamma\n", sumA, sumB, sumC)
+		if err := os.WriteFile(filepath.Join(dir, "checksums.sha256"), []byte(manifest), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		mgr, err := pluginhost.Start(ctx, pluginhost.StartOptions{
+			PluginDirs: []string{dir},
+			Logger:     testLogger(),
+		})
+		if err != nil {
+			t.Fatalf("Start() error = %v", err)
+		}
+		defer mgr.Close()
+
+		all := mgr.All()
+		if len(all) != 3 {
+			t.Fatalf("len(All()) = %d, want 3", len(all))
+		}
+		wantIDs := []string{"alpha", "beta", "gamma"}
+		for i, want := range wantIDs {
+			if all[i].ID() != want {
+				t.Errorf("All()[%d].ID() = %q, want %q", i, all[i].ID(), want)
+			}
+			h, err := all[i].Health(ctx)
+			if err != nil || !h.GetHealthy() {
+				t.Errorf("Health(%s) = (%v, %v), want healthy", want, h, err)
+			}
+		}
+	})
+
+	t.Run("partial launch failure cleans up siblings and preserves root error", func(t *testing.T) {
+		dir := t.TempDir()
+		_, _, sumA := installMockPlugin(t, dir, "dirac-scanner-alpha", false)
+		_, _, sumC := installMockPlugin(t, dir, "dirac-scanner-gamma", false)
+
+		// Create a valid-checksum non-plugin binary that exits immediately on launch.
+		badData := []byte("#!/bin/sh\nexit 1\n")
+		badPath := filepath.Join(dir, "dirac-scanner-beta")
+		if err := os.WriteFile(badPath, badData, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if runtime.GOOS != "windows" {
+			if err := os.Chmod(badPath, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		badSum := sha256.Sum256(badData)
+		manifest := fmt.Sprintf("%s  dirac-scanner-alpha\n%s  dirac-scanner-beta\n%s  dirac-scanner-gamma\n",
+			sumA, hex.EncodeToString(badSum[:]), sumC)
+		if err := os.WriteFile(filepath.Join(dir, "checksums.sha256"), []byte(manifest), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		mgr, err := pluginhost.Start(ctx, pluginhost.StartOptions{
+			PluginDirs: []string{dir},
+			Logger:     testLogger(),
+		})
+		if err == nil {
+			mgr.Close()
+			t.Fatal("Start() expected error when beta plugin fails to launch, got nil")
+		}
+		if errors.Is(err, context.Canceled) {
+			t.Fatalf("Start() returned context.Canceled instead of root launch error: %v", err)
+		}
+		if !errors.Is(err, pluginhost.ErrSecurityVerification) {
+			t.Fatalf("Start() error = %v, want wrapped ErrSecurityVerification", err)
+		}
+	})
+}
