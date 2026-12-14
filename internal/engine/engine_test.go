@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dihedron/dirac/internal/cbom"
+	"github.com/dihedron/dirac/internal/cbom/cbomtest"
 	"github.com/dihedron/dirac/internal/engine"
 	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
 )
@@ -156,7 +156,7 @@ func TestWalkFilteringRoutingAndContextAttachment(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
-	if err := cbom.ValidateJSON(out.CBOM); err != nil {
+	if err := cbomtest.ValidateJSON(out.CBOM); err != nil {
 		t.Fatalf("CBOM schema invalid: %v\n%s", err, string(out.CBOM))
 	}
 

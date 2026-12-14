@@ -227,12 +227,16 @@ Dirac separates file traversal, trust verification, scrubbing, and CBOM assembly
 [CBOM 1.7 Builder & Registry (internal/cbom)] -- Deduplicates, enriches OIDs/PQC levels
         |
         v
-[CycloneDX 1.7 JSON Output] -- Validated against bom-1.7.schema.json
+[CycloneDX 1.7 JSON Output] -- Schema-checked by the test suite, not at run time
 ----
 
 === CycloneDX 1.7 CBOM Data Model
 
-Dirac emits CycloneDX 1.7 JSON (`$schema: http://cyclonedx.org/schema/bom-1.7.schema.json`) using `cyclonedx-go` (`SpecVersion1_7`):
+Dirac emits CycloneDX 1.7 JSON (`$schema: http://cyclonedx.org/schema/bom-1.7.schema.json`) using `cyclonedx-go` (`SpecVersion1_7`).
+
+`dirac` does not validate its output at run time: the test suite checks the CBOMs of its fixtures against the CycloneDX 1.7 schema. Values sent by third-party plugins are not all checked, so if you use such plugins, or your pipeline needs the guarantee, validate the CBOM with a CycloneDX 1.7 schema validator.
+
+The data model is:
 
 * **Components:** Every finding becomes a `cryptographic-asset` component with a deterministic canonical `bom-ref` (`crypto:alg:...`, `crypto:proto:...`, `crypto:cert:...`, `crypto:mat:...`).
 * **CycloneDX 1.7 Fields:** Uses `ellipticCurve` (from `cryptography-defs.schema.json` `ellipticCurvesEnum`, e.g., `nist/P-256`, `other/Ed25519`), `algorithmFamily` (`algorithmFamiliesEnum`), `certificateFileExtension`, `fingerprint` (`SHA-256`), and `relatedCryptographicAssets`.

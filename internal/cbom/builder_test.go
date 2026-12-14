@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/dihedron/dirac/internal/cbom"
+	"github.com/dihedron/dirac/internal/cbom/cbomtest"
 	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
 )
 
@@ -184,7 +185,7 @@ func TestBuilderProducesValidCycloneDX17(t *testing.T) {
 	}
 
 	// Validate against the official embedded CycloneDX 1.7 JSON Schema.
-	if err := cbom.ValidateJSON(raw); err != nil {
+	if err := cbomtest.ValidateJSON(raw); err != nil {
 		t.Fatalf("ValidateJSON() failed:\n%v\nBOM:\n%s", err, string(raw))
 	}
 
@@ -274,7 +275,7 @@ func TestBuilderNonDeterministicHasTimestampAndUUID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("EncodeJSON: %v", err)
 	}
-	if err := cbom.ValidateJSON(raw); err != nil {
+	if err := cbomtest.ValidateJSON(raw); err != nil {
 		t.Fatalf("ValidateJSON failed: %v\n%s", err, string(raw))
 	}
 	if !strings.Contains(string(raw), `"timestamp"`) {
@@ -282,15 +283,6 @@ func TestBuilderNonDeterministicHasTimestampAndUUID(t *testing.T) {
 	}
 	if !strings.Contains(string(raw), `"urn:uuid:`) {
 		t.Fatal("BOM missing urn:uuid serialNumber")
-	}
-}
-
-func TestValidateJSONRejectsInvalidBOM(t *testing.T) {
-	if err := cbom.ValidateJSON([]byte(`{"bomFormat":"CycloneDX","specVersion":"1.7","version":-5}`)); err == nil {
-		t.Fatal("ValidateJSON expected error for invalid BOM, got nil")
-	}
-	if err := cbom.ValidateJSON([]byte(`not-json`)); err == nil {
-		t.Fatal("ValidateJSON expected error for invalid JSON, got nil")
 	}
 }
 
@@ -399,7 +391,7 @@ func TestDeduplicationExecutionEnvironmentAliasNamesAndOrderIndependence(t *test
 		if err != nil {
 			t.Fatalf("EncodeJSON: %v", err)
 		}
-		if err := cbom.ValidateJSON(raw); err != nil {
+		if err := cbomtest.ValidateJSON(raw); err != nil {
 			t.Fatalf("ValidateJSON: %v\n%s", err, string(raw))
 		}
 		return raw

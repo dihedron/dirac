@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dihedron/dirac/internal/cbom"
+	"github.com/dihedron/dirac/internal/cbom/cbomtest"
 )
 
 var (
@@ -329,7 +329,7 @@ func initCrypto() {
 	}
 
 	// Official CycloneDX 1.7 JSON Schema validation.
-	if err := cbom.ValidateJSON(raw1); err != nil {
+	if err := cbomtest.ValidateJSON(raw1); err != nil {
 		t.Fatalf("E2E CBOM failed CycloneDX 1.7 schema validation: %v\n%s", err, string(raw1))
 	}
 

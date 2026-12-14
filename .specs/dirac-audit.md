@@ -18,7 +18,7 @@ The audit was written on `92cbdbc`, before PR #4. Findings were checked against 
 | 6 | Fixed on branch `AUD-06`, with tests. The same branch fixes a related bug: AWS ECC KMS keys had the `executionEnvironment` value `hardware-hsm`, which the schema rejects. |
 | 7 | Fixed on branch `AUD-07`, with tests. It limits the request only; the plugin response can still exceed the gRPC ceiling (backlog B3). |
 | 10, 11, 13, 14, 15 | Open; confirmed by reading the code, not reproduced. The startup time in 13 was not measured. |
-| 8 | Open; the `jsonschema/v6` symbols are in a built `dirac` binary. |
+| 8 | Fixed on branch `AUD-08`: the validator and schemas are in `internal/cbom/cbomtest`, which only tests import. |
 | 9 | Open, and wider since PR #4: `.json` files are now read in full for matching. |
 | 12 | `go.mod` is fixed (`go mod tidy` changes nothing); the `README.md` introduction is still out of date. |
 

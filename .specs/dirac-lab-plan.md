@@ -48,7 +48,7 @@ Clone pinned shallow snapshots into `/var/tmp/dirac-lab/corpus/`:
 
 At completion, the overnight runner collects a summary report in `/var/tmp/dirac-lab/report.md`:
 - Corpus file count, total bytes scanned, elapsed wall time, peak RSS, and CBOM component/occurrence totals.
-- `cbom.ValidateJSON` verification result for every produced CBOM.
+- `cbomtest.ValidateJSON` verification result for every produced CBOM.
 - Sentinel grep verification (`0` hits required).
 - Chaos injection count, restarts observed, and post-run `pgrep -a dirac-scanner` check (must be empty).
 - Fuzz execution counts and any new interesting corpus entries.

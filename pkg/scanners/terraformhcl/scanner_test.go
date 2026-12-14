@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/dihedron/dirac/internal/cbom"
+	"github.com/dihedron/dirac/internal/cbom/cbomtest"
 	"github.com/dihedron/dirac/internal/redaction"
 	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
 	"github.com/dihedron/dirac/pkg/scanners/terraformhcl"
@@ -136,7 +137,7 @@ resource "azurerm_key_vault_key" "dynamic_key" {
 	if err != nil {
 		t.Fatalf("EncodeJSON: %v", err)
 	}
-	if err := cbom.ValidateJSON(raw); err != nil {
+	if err := cbomtest.ValidateJSON(raw); err != nil {
 		t.Fatalf("CBOM invalid: %v\n%s", err, string(raw))
 	}
 }
