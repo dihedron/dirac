@@ -4,6 +4,7 @@ package cbom
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
@@ -302,6 +303,9 @@ func (b *Builder) newComponent(ref string, asset *scannerv1.CryptoAsset, localTo
 }
 
 func (b *Builder) mergeComponent(comp *cdx.Component, asset *scannerv1.CryptoAsset, _ map[string]string) {
+	if asset.Name != "" && (comp.Name == "" || asset.Name < comp.Name) {
+		comp.Name = asset.Name
+	}
 	if comp.CryptoProperties == nil || asset.AssetType != scannerv1.AssetType_ASSET_TYPE_ALGORITHM {
 		return
 	}
@@ -656,15 +660,37 @@ func canonicalRef(asset *scannerv1.CryptoAsset) string {
 		if ap == nil {
 			return "crypto:alg:" + shortHash(asset.Name)
 		}
-		key := strings.Join([]string{
+		fam := registry.NormalizeFamily(ap.AlgorithmFamily)
+		if fam == "" {
+			fam = strings.TrimSpace(ap.AlgorithmFamily)
+		}
+		param := strings.TrimSpace(ap.ParameterSetIdentifier)
+		// a value the schema cannot name keeps its raw form: it still identifies
+		curve := cmp.Or(registry.NormalizeCurve(ap.EllipticCurve), lower(ap.EllipticCurve))
+		mode := string(normalizeMode(ap.Mode))
+		if mode == string(cdx.CryptoAlgorithmModeOther) {
+			mode = lower(ap.Mode)
+		}
+		padding := string(normalizePadding(ap.Padding))
+		if padding == string(cdx.CryptoPaddingOther) {
+			padding = lower(ap.Padding)
+		}
+		execEnv := strings.ToLower(strings.TrimSpace(ap.ExecutionEnvironment))
+
+		keyParts := []string{
 			strings.ToLower(ap.Primitive),
-			strings.ToLower(ap.AlgorithmFamily),
-			strings.ToLower(ap.ParameterSetIdentifier),
-			strings.ToLower(registry.NormalizeCurve(ap.EllipticCurve)),
-			strings.ToLower(ap.Mode),
-			strings.ToLower(ap.Padding),
-		}, "|")
-		return "crypto:alg:" + slug(asset.Name) + "-" + shortHash(key)
+			strings.ToLower(fam),
+			strings.ToLower(param),
+			strings.ToLower(curve),
+			mode,
+			padding,
+			execEnv,
+		}
+		if fam == "" {
+			keyParts = append(keyParts, lower(asset.Name))
+		}
+		key := strings.Join(keyParts, "|")
+		return "crypto:alg:" + algorithmSlug(fam, param, curve, mode, asset.Name) + "-" + shortHash(key)
 	case scannerv1.AssetType_ASSET_TYPE_PROTOCOL:
 		pp := asset.GetProtocol()
 		if pp == nil {
@@ -678,7 +704,11 @@ func canonicalRef(asset *scannerv1.CryptoAsset) string {
 		}
 		sort.Strings(suites)
 		key := strings.ToLower(pp.Type) + "|" + strings.ToLower(pp.Version) + "|" + strings.Join(suites, ",")
-		return "crypto:proto:" + slug(asset.Name) + "-" + shortHash(key)
+		label := strings.TrimSpace(pp.Type + " " + pp.Version)
+		if label == "" {
+			label = asset.Name
+		}
+		return "crypto:proto:" + slug(label) + "-" + shortHash(key)
 	case scannerv1.AssetType_ASSET_TYPE_CERTIFICATE:
 		cp := asset.GetCertificate()
 		if cp != nil && cp.Sha256Fingerprint != "" {
@@ -715,6 +745,28 @@ func firstLocSym(asset *scannerv1.CryptoAsset) (string, string) {
 		return "", ""
 	}
 	return asset.Occurrences[0].Location, asset.Occurrences[0].Symbol
+}
+
+func lower(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
+
+func algorithmSlug(family, param, curve, mode, fallbackName string) string {
+	if family == "" {
+		return slug(fallbackName)
+	}
+	parts := []string{family}
+	if curve != "" {
+		if _, base, ok := strings.Cut(curve, "/"); ok {
+			parts = append(parts, base)
+		} else {
+			parts = append(parts, curve)
+		}
+	} else if param != "" {
+		parts = append(parts, param)
+	}
+	if mode != "" {
+		parts = append(parts, mode)
+	}
+	return slug(strings.Join(parts, "-"))
 }
 
 func slug(s string) string {

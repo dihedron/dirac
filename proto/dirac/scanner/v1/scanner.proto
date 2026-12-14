@@ -101,7 +101,7 @@ message AlgorithmProperties {
   string algorithm_family = 2;           // e.g. "AES", "SHA-2", "RSA", "ECDSA", "ML-KEM"
   string parameter_set_identifier = 3;   // e.g. "256", "2048", "768"
   string elliptic_curve = 4;             // CycloneDX 1.7 field, e.g. "secp256r1", "ed25519", "x25519"
-  string execution_environment = 5;      // software-plain-text, hardware-hsm, tpm, tee, etc.
+  string execution_environment = 5;      // software-plain-ram, software-encrypted-ram, software-tee, hardware, other, unknown
   string implementation_platform = 6;    // generic, x86_64, arm64, etc.
   string mode = 7;                       // gcm, cbc, ctr, ccm, ecb, etc.
   string padding = 8;                    // pkcs1v15, oaep, pss, pkcs7, raw, etc.

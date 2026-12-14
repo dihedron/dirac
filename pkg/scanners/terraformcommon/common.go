@@ -348,12 +348,12 @@ func mapAWSKMSSpec(spec, usage string) (string, *scannerv1.AlgorithmProperties, 
 		b := CurveBitSize(c)
 		return "ECDSA-" + c, &scannerv1.AlgorithmProperties{
 			Primitive: "signature", AlgorithmFamily: "ECDSA", ParameterSetIdentifier: strconv.Itoa(int(b)),
-			EllipticCurve: c, ExecutionEnvironment: "hardware-hsm", CryptoFunctions: fns,
+			EllipticCurve: c, ExecutionEnvironment: "hardware", CryptoFunctions: fns,
 		}, "key", int32Ptr(b)
 	case "ECC_SECG_P256K1":
 		return "ECDSA-secp256k1", &scannerv1.AlgorithmProperties{
 			Primitive: "signature", AlgorithmFamily: "ECDSA", ParameterSetIdentifier: "256",
-			EllipticCurve: "secp256k1", ExecutionEnvironment: "hardware-hsm", CryptoFunctions: fns,
+			EllipticCurve: "secp256k1", ExecutionEnvironment: "hardware", CryptoFunctions: fns,
 		}, "key", int32Ptr(256)
 	case "HMAC_224", "HMAC_256", "HMAC_384", "HMAC_512":
 		sz := strings.TrimPrefix(spec, "HMAC_")

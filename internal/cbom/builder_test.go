@@ -293,3 +293,189 @@ func TestValidateJSONRejectsInvalidBOM(t *testing.T) {
 		t.Fatal("ValidateJSON expected error for invalid JSON, got nil")
 	}
 }
+
+func TestDeduplicationExecutionEnvironmentAliasNamesAndOrderIndependence(t *testing.T) {
+	hwRes := cbom.ScannerResult{
+		ScannerID:      "terraform-hcl",
+		ScannerName:    "dirac-scanner-terraform-hcl",
+		ScannerVersion: "0.1.0",
+		Response: &scannerv1.ScanResponse{
+			Assets: []*scannerv1.CryptoAsset{
+				{
+					LocalId:   "hw-aes",
+					Name:      "AES-256-GCM",
+					AssetType: scannerv1.AssetType_ASSET_TYPE_ALGORITHM,
+					Properties: &scannerv1.CryptoAsset_Algorithm{
+						Algorithm: &scannerv1.AlgorithmProperties{
+							Primitive:              "ae",
+							AlgorithmFamily:        "AES",
+							ParameterSetIdentifier: "256",
+							Mode:                   "gcm",
+							ExecutionEnvironment:   "hardware",
+						},
+					},
+					Occurrences: []*scannerv1.Occurrence{{Location: "kms.tf", Line: 1, Symbol: "aws_kms_key.app"}},
+				},
+				{
+					LocalId:   "ec-1",
+					Name:      "ECDSA-P256",
+					AssetType: scannerv1.AssetType_ASSET_TYPE_ALGORITHM,
+					Properties: &scannerv1.CryptoAsset_Algorithm{
+						Algorithm: &scannerv1.AlgorithmProperties{
+							Primitive:              "signature",
+							AlgorithmFamily:        "ECDSA",
+							ParameterSetIdentifier: "256",
+							EllipticCurve:          "secp256r1",
+						},
+					},
+					Occurrences: []*scannerv1.Occurrence{{Location: "tls.tf", Line: 2, Symbol: "tls_private_key.a"}},
+				},
+				{
+					LocalId:   "unk-1",
+					Name:      "CUSTOM-FOO",
+					AssetType: scannerv1.AssetType_ASSET_TYPE_ALGORITHM,
+					Properties: &scannerv1.CryptoAsset_Algorithm{
+						Algorithm: &scannerv1.AlgorithmProperties{Primitive: "other"},
+					},
+					Occurrences: []*scannerv1.Occurrence{{Location: "a.tf", Line: 3, Symbol: "foo"}},
+				},
+			},
+		},
+	}
+
+	swRes := cbom.ScannerResult{
+		ScannerID:      "go",
+		ScannerName:    "dirac-scanner-go",
+		ScannerVersion: "0.1.0",
+		Response: &scannerv1.ScanResponse{
+			Assets: []*scannerv1.CryptoAsset{
+				{
+					LocalId:   "sw-aes",
+					Name:      "AES-256-GCM",
+					AssetType: scannerv1.AssetType_ASSET_TYPE_ALGORITHM,
+					Properties: &scannerv1.CryptoAsset_Algorithm{
+						Algorithm: &scannerv1.AlgorithmProperties{
+							Primitive:              "ae",
+							AlgorithmFamily:        "AES",
+							ParameterSetIdentifier: "256",
+							Mode:                   "gcm",
+						},
+					},
+					Occurrences: []*scannerv1.Occurrence{{Location: "app.go", Line: 10, Symbol: "seal"}},
+				},
+				{
+					LocalId:   "ec-2",
+					Name:      "ECDSA-P-256",
+					AssetType: scannerv1.AssetType_ASSET_TYPE_ALGORITHM,
+					Properties: &scannerv1.CryptoAsset_Algorithm{
+						Algorithm: &scannerv1.AlgorithmProperties{
+							Primitive:              "signature",
+							AlgorithmFamily:        "ECDSA",
+							ParameterSetIdentifier: "256",
+							EllipticCurve:          "P-256",
+						},
+					},
+					Occurrences: []*scannerv1.Occurrence{{Location: "app.go", Line: 20, Symbol: "sign"}},
+				},
+				{
+					LocalId:   "unk-2",
+					Name:      "CUSTOM-BAR",
+					AssetType: scannerv1.AssetType_ASSET_TYPE_ALGORITHM,
+					Properties: &scannerv1.CryptoAsset_Algorithm{
+						Algorithm: &scannerv1.AlgorithmProperties{Primitive: "other"},
+					},
+					Occurrences: []*scannerv1.Occurrence{{Location: "b.go", Line: 4, Symbol: "bar"}},
+				},
+			},
+		},
+	}
+
+	build := func(order ...cbom.ScannerResult) []byte {
+		b := cbom.NewBuilder(cbom.Options{TargetName: "dedup", DiracVersion: "0.1.0", Deterministic: true})
+		for _, r := range order {
+			b.AddResult(r)
+		}
+		raw, err := b.EncodeJSON()
+		if err != nil {
+			t.Fatalf("EncodeJSON: %v", err)
+		}
+		if err := cbom.ValidateJSON(raw); err != nil {
+			t.Fatalf("ValidateJSON: %v\n%s", err, string(raw))
+		}
+		return raw
+	}
+
+	raw1 := build(hwRes, swRes)
+	raw2 := build(swRes, hwRes)
+	if !bytes.Equal(raw1, raw2) {
+		t.Fatalf("order-dependent output:\n--- hw,sw ---\n%s\n--- sw,hw ---\n%s", string(raw1), string(raw2))
+	}
+
+	var doc struct {
+		Components []struct {
+			Name             string `json:"name"`
+			CryptoProperties struct {
+				AlgorithmProperties struct {
+					ExecutionEnvironment string `json:"executionEnvironment"`
+					EllipticCurve        string `json:"ellipticCurve"`
+				} `json:"algorithmProperties"`
+			} `json:"cryptoProperties"`
+			Evidence struct {
+				Occurrences []any `json:"occurrences"`
+			} `json:"evidence"`
+		} `json:"components"`
+	}
+	if err := json.Unmarshal(raw1, &doc); err != nil {
+		t.Fatal(err)
+	}
+	// Expect 5 components: AES hardware, AES software, 1 merged ECDSA P-256, CUSTOM-FOO, CUSTOM-BAR.
+	if len(doc.Components) != 5 {
+		t.Fatalf("len(components) = %d, want 5 (hw AES, sw AES, merged ECDSA, CUSTOM-FOO, CUSTOM-BAR)", len(doc.Components))
+	}
+
+	var hwAES, swAES, mergedEC int
+	for _, c := range doc.Components {
+		if c.Name == "AES-256-GCM" {
+			if c.CryptoProperties.AlgorithmProperties.ExecutionEnvironment == "hardware" {
+				hwAES++
+			} else {
+				swAES++
+			}
+		}
+		if c.CryptoProperties.AlgorithmProperties.EllipticCurve == "nist/P-256" {
+			mergedEC++
+			if len(c.Evidence.Occurrences) != 2 {
+				t.Fatalf("merged ECDSA occurrences = %d, want 2", len(c.Evidence.Occurrences))
+			}
+		}
+	}
+	if hwAES != 1 || swAES != 1 || mergedEC != 1 {
+		t.Fatalf("hwAES=%d swAES=%d mergedEC=%d, want 1, 1, 1", hwAES, swAES, mergedEC)
+	}
+}
+
+// Values that normalization cannot name ("", "other") must still tell
+// algorithms apart.
+func TestDeduplicationKeepsUnrecognizedValuesDistinct(t *testing.T) {
+	cases := []struct {
+		name string
+		a, b *scannerv1.AlgorithmProperties
+	}{
+		{"curve", &scannerv1.AlgorithmProperties{AlgorithmFamily: "ECDSA", EllipticCurve: "brainpoolP256r1"}, &scannerv1.AlgorithmProperties{AlgorithmFamily: "ECDSA", EllipticCurve: "sm2p256v1"}},
+		{"mode", &scannerv1.AlgorithmProperties{AlgorithmFamily: "AES", Mode: "xts"}, &scannerv1.AlgorithmProperties{AlgorithmFamily: "AES", Mode: "siv"}},
+		{"padding", &scannerv1.AlgorithmProperties{AlgorithmFamily: "RSA", Padding: "pss"}, &scannerv1.AlgorithmProperties{AlgorithmFamily: "RSA", Padding: "x931"}},
+		{"no family", &scannerv1.AlgorithmProperties{ParameterSetIdentifier: "2048"}, &scannerv1.AlgorithmProperties{ParameterSetIdentifier: "2048"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			b := cbom.NewBuilder(cbom.Options{TargetName: "distinct", DiracVersion: "0.1.0", Deterministic: true})
+			b.AddResult(cbom.ScannerResult{ScannerID: "x", Response: &scannerv1.ScanResponse{Assets: []*scannerv1.CryptoAsset{
+				{LocalId: "a", Name: "first", AssetType: scannerv1.AssetType_ASSET_TYPE_ALGORITHM, Properties: &scannerv1.CryptoAsset_Algorithm{Algorithm: tc.a}},
+				{LocalId: "b", Name: "second", AssetType: scannerv1.AssetType_ASSET_TYPE_ALGORITHM, Properties: &scannerv1.CryptoAsset_Algorithm{Algorithm: tc.b}},
+			}}})
+			if got := len(*b.Build().Components); got != 2 {
+				t.Fatalf("components = %d, want 2", got)
+			}
+		})
+	}
+}
