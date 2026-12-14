@@ -22,3 +22,10 @@ Items to analyse. None has an approved fix yet. Open audit findings are tracked 
 - **Problem:** `--max-file-size` limits what the host sends, not what the plugin returns. A file within the limit can produce a larger response; the call fails with `ResourceExhausted`, the file is missing from the CBOM, and without `--fail-on-error` the scan exits 0.
 - **Status:** reproduced with a synthetic 60 MiB state of 500,202 minimal KMS keys (272 MB response). Real states carry more attributes per resource, so their ratio should be lower; not measured.
 - **To decide:** stream or split responses, cap the findings per file with a diagnostic, or only document the limit.
+
+## B4. Python module scanner misses some cipher APIs
+
+- **Where:** `pkg/scanners/ansible/config_python.go`, `rePyCipher`.
+- **Problem:** `TripleDES`, `PKCS1_OAEP`, `PKCS1_v1_5` and `pss.new` are not detected. Such a module has no finding for them.
+- **Status:** reproduced on sample lines.
+- **To decide:** which `cryptography` and `Crypto` APIs the lexical scanner should cover.
