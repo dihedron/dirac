@@ -159,7 +159,7 @@ dirac scan [flags] <target>...
 | `--no-gitignore` | | `false` | Do not honor `.gitignore` rules during directory walk |
 | `--include-tests` | | `false` | Include language test files (e.g. `*_test.go`) in scan |
 | `--follow-symlinks` | | `false` | Follow symlinks *within* target root (never escapes target root) |
-| `--max-file-size` | | `16MiB` | Maximum file size in bytes per scanned file |
+| `--max-file-size` | | `16MiB` | Maximum file size in bytes per scanned file. At most `60MiB`, below the gRPC message ceiling; a larger value is a usage error (exit `2`) |
 | `--concurrency` | | `NumCPU` | Maximum concurrent file scans |
 | `--file-timeout` | | `30s` | Per-file RPC scan timeout |
 | `--timeout` | | `10m` | Overall scan timeout |

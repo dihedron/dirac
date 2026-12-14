@@ -28,6 +28,8 @@ func TestParseByteSize(t *testing.T) {
 		{"-10", 0, true},
 		{"0MiB", 0, true},
 		{"abc", 0, true},
+		{"9000000000GiB", 0, true},
+		{"9223372036854775807KiB", 0, true},
 	}
 	for _, tc := range tests {
 		got, err := command.ParseByteSize(tc.in)

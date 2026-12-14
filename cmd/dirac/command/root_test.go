@@ -211,6 +211,18 @@ func TestScanCommandEndToEnd(t *testing.T) {
 	if badSize.ExitCode != 2 {
 		t.Fatalf("bad max-file-size exit = %d, want 2", badSize.ExitCode)
 	}
+	overflowSize := clitest.Run(command.Execute, "scan", "--plugin-dir", pluginDir, "--max-file-size", "9000000000GiB", targetDir)
+	if overflowSize.ExitCode != 2 {
+		t.Fatalf("overflow max-file-size exit = %d, want 2 (stderr=%s)", overflowSize.ExitCode, overflowSize.Stderr)
+	}
+	tooLargeSize := clitest.Run(command.Execute, "scan", "--plugin-dir", pluginDir, "--max-file-size", "100MiB", targetDir)
+	if tooLargeSize.ExitCode != 2 || !strings.Contains(tooLargeSize.Stderr, "60MiB") {
+		t.Fatalf("100MiB max-file-size = (%d, %q), want exit 2 mentioning 60MiB", tooLargeSize.ExitCode, tooLargeSize.Stderr)
+	}
+	maxBoundary := clitest.Run(command.Execute, "scan", "--plugin-dir", pluginDir, "--max-file-size", "60MiB", targetDir)
+	if maxBoundary.ExitCode != 0 {
+		t.Fatalf("60MiB boundary max-file-size exit = %d, want 0 (stderr=%s)", maxBoundary.ExitCode, maxBoundary.Stderr)
+	}
 
 	// Scan with --scanners, --compact, --log-format=json.
 	compactRes := clitest.Run(command.Execute, "--log-format", "json", "scan", "--plugin-dir", pluginDir, "--scanners", "mock", "--compact", targetDir)
