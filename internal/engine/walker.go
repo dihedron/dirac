@@ -197,7 +197,7 @@ func loadGitIgnore(p string) []string {
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
-		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "!") {
+		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
 		patterns = append(patterns, line)
@@ -211,12 +211,34 @@ func matchesAnyGlob(rel string, isDir bool, excludeGlobs, gitIgnore []string) bo
 			return true
 		}
 	}
-	for _, pat := range gitIgnore {
-		if matchPattern(pat, rel, isDir) {
-			return true
+	return gitIgnored(rel, isDir, gitIgnore)
+}
+
+// gitIgnored applies the lines of the target's .gitignore: the last one that
+// matches wins, "!" takes a path back in, and a pattern holding a "/" before
+// its end is relative to the target. As in git, nothing below an ignored
+// directory can be taken back, because the walk does not enter it. .gitignore
+// files of subdirectories are not read.
+func gitIgnored(rel string, isDir bool, patterns []string) bool {
+	ignored := false
+	for _, line := range patterns {
+		pat, negated := strings.CutPrefix(line, "!")
+		pat, dirOnly := strings.CutSuffix(pat, "/")
+		if pat == "" || (dirOnly && !isDir) {
+			continue
+		}
+		anchored := strings.Contains(pat, "/") && !strings.HasPrefix(pat, "**/") && !strings.HasSuffix(pat, "/**")
+		var matched bool
+		if anchored {
+			matched, _ = path.Match(strings.TrimPrefix(pat, "/"), rel)
+		} else {
+			matched = matchPattern(pat, rel, isDir)
+		}
+		if matched {
+			ignored = !negated
 		}
 	}
-	return false
+	return ignored
 }
 
 func matchPattern(pattern, rel string, isDir bool) bool {

@@ -124,7 +124,7 @@ dirac scan --plugin-dir ./bin/plugins --scanners terraform-hcl,go --deterministi
 | `--no-gitignore`
 |
 | `false`
-| Ignore `.gitignore` rules during directory traversal.
+| Ignore `.gitignore` rules during directory traversal. Without this flag, the `.gitignore` of each target directory applies, with `!` lines and leading `/` as in git; `.gitignore` files of subdirectories are not read.
 
 | `--include-tests`
 |
