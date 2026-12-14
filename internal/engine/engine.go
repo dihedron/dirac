@@ -36,33 +36,12 @@ type ScannerClient interface {
 	Scan(ctx context.Context, req *scannerv1.ScanRequest) (*scannerv1.ScanResponse, error)
 }
 
-// ManagedPluginAdapter adapts a *pluginhost.ManagedPlugin to ScannerClient.
-type ManagedPluginAdapter struct {
-	Plugin *pluginhost.ManagedPlugin
-}
-
-// ID returns the plugin's canonical ID.
-func (a ManagedPluginAdapter) ID() string { return a.Plugin.Info.ID }
-
-// Metadata returns the plugin's DescribeResponse.
-func (a ManagedPluginAdapter) Metadata() *scannerv1.DescribeResponse { return a.Plugin.Metadata() }
-
-// Match delegates to the managed plugin's Match RPC.
-func (a ManagedPluginAdapter) Match(ctx context.Context, req *scannerv1.MatchRequest) (*scannerv1.MatchResponse, error) {
-	return a.Plugin.Match(ctx, req)
-}
-
-// Scan delegates to the managed plugin's Scan RPC.
-func (a ManagedPluginAdapter) Scan(ctx context.Context, req *scannerv1.ScanRequest) (*scannerv1.ScanResponse, error) {
-	return a.Plugin.Scan(ctx, req)
-}
-
-// WrapManager adapts all running plugins in a pluginhost.Manager to ScannerClients.
+// WrapManager returns the running plugins of a pluginhost.Manager as ScannerClients.
 func WrapManager(mgr *pluginhost.Manager) []ScannerClient {
 	all := mgr.All()
 	out := make([]ScannerClient, 0, len(all))
 	for _, p := range all {
-		out = append(out, ManagedPluginAdapter{Plugin: p})
+		out = append(out, p)
 	}
 	return out
 }

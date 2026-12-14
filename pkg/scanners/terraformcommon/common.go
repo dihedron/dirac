@@ -144,7 +144,7 @@ func mapTLSPrivateKey(in ResourceInput) ([]*scannerv1.CryptoAsset, []*scannerv1.
 		if curve == "" {
 			curve = "P-224"
 		}
-		bits = curveBitSize(curve)
+		bits = CurveBitSize(curve)
 		algName = fmt.Sprintf("ECDSA-%s", curve)
 		ap = &scannerv1.AlgorithmProperties{
 			Primitive:              "signature",
@@ -345,7 +345,7 @@ func mapAWSKMSSpec(spec, usage string) (string, *scannerv1.AlgorithmProperties, 
 		}, "key", int32Ptr(int32(n))
 	case "ECC_NIST_P256", "ECC_NIST_P384", "ECC_NIST_P521":
 		c := "P-" + strings.TrimPrefix(spec, "ECC_NIST_P")
-		b := curveBitSize(c)
+		b := CurveBitSize(c)
 		return "ECDSA-" + c, &scannerv1.AlgorithmProperties{
 			Primitive: "signature", AlgorithmFamily: "ECDSA", ParameterSetIdentifier: strconv.Itoa(int(b)),
 			EllipticCurve: c, ExecutionEnvironment: "hardware-hsm", CryptoFunctions: fns,
@@ -522,7 +522,7 @@ func mapAzureKeyVaultKey(in ResourceInput) ([]*scannerv1.CryptoAsset, []*scanner
 		if curve == "" {
 			curve = "P-256"
 		}
-		bits = curveBitSize(curve)
+		bits = CurveBitSize(curve)
 		algAsset = simpleAlg(algID, "ECDSA-"+curve, "signature", "ECDSA", strconv.Itoa(int(bits)), curve, "", occ)
 	} else {
 		bits = int32(getInt(in.Attributes, "key_size", 2048))
@@ -763,7 +763,8 @@ func normalizeTFCurve(raw string) string {
 	}
 }
 
-func curveBitSize(curve string) int32 {
+// CurveBitSize returns the key size of a NIST curve name; 256 for any other.
+func CurveBitSize(curve string) int32 {
 	switch curve {
 	case "P-224":
 		return 224

@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/dirac/pkg/scanners/terraformcommon"
 )
 
 // Scanner implements pluginapi.Scanner for Go source code (.go).
@@ -243,7 +244,7 @@ func (c *scanCtx) handlePkgCall(pkgPath, fnName string, call *ast.CallExpr) {
 		if fnName == "GenerateKey" {
 			curve := c.extractCurveArg(call.Args, 0)
 			if curve != "" {
-				c.addAsset(alg(c.nextID("ecdsa"), "ECDSA-"+curve, "signature", "ECDSA", curveParamBits(curve), curve, "", []string{"keygen"}, occ, scannerv1.Confidence_CONFIDENCE_HIGH))
+				c.addAsset(alg(c.nextID("ecdsa"), "ECDSA-"+curve, "signature", "ECDSA", strconv.Itoa(int(terraformcommon.CurveBitSize(curve))), curve, "", []string{"keygen"}, occ, scannerv1.Confidence_CONFIDENCE_HIGH))
 			} else {
 				c.addAsset(alg(c.nextID("ecdsa"), "ECDSA", "signature", "ECDSA", "", "", "", []string{"keygen"}, occ, scannerv1.Confidence_CONFIDENCE_MEDIUM))
 			}
@@ -258,7 +259,7 @@ func (c *scanCtx) handlePkgCall(pkgPath, fnName string, call *ast.CallExpr) {
 			c.addAsset(alg(c.nextID("x25519"), "X25519", "key-agree", "ECDH", "256", "X25519", "", []string{"keyderive"}, occ, scannerv1.Confidence_CONFIDENCE_HIGH))
 		case "P256", "P384", "P521":
 			curve := "P-" + fnName[1:]
-			c.addAsset(alg(c.nextID("ecdh"), "ECDH-"+curve, "key-agree", "ECDH", curveParamBits(curve), curve, "", []string{"keyderive"}, occ, scannerv1.Confidence_CONFIDENCE_HIGH))
+			c.addAsset(alg(c.nextID("ecdh"), "ECDH-"+curve, "key-agree", "ECDH", strconv.Itoa(int(terraformcommon.CurveBitSize(curve))), curve, "", []string{"keyderive"}, occ, scannerv1.Confidence_CONFIDENCE_HIGH))
 		}
 	case "crypto/dsa":
 		c.addAsset(alg(c.nextID("dsa"), "DSA", "signature", "DSA", "", "", "", []string{"sign", "verify"}, occ, scannerv1.Confidence_CONFIDENCE_HIGH))
@@ -684,18 +685,5 @@ func alg(id, name, primitive, family, param, curve, mode string, fns []string, o
 		},
 		Occurrences: occ,
 		Confidence:  conf,
-	}
-}
-
-func curveParamBits(curve string) string {
-	switch curve {
-	case "P-224":
-		return "224"
-	case "P-384":
-		return "384"
-	case "P-521":
-		return "521"
-	default:
-		return "256"
 	}
 }
