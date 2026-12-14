@@ -1,6 +1,6 @@
 # Plan: fix the audit findings
 
-Status: **approved** 2026-12-14, with the three proposals below. Base: commit `92cbdbc`.
+Status: **implemented** on branch `fix/audit-findings`. Base: commit `92cbdbc`.
 
 Goal: a scan never looks complete when it is not, never mixes projects, and never
 writes a value marked secret.
