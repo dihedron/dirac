@@ -61,14 +61,16 @@ func walkTargets(targets []string, opts walkOptions) ([]discoveredFile, string, 
 			return nil, "", fmt.Errorf("stat target %s: %w", rawTarget, err)
 		}
 		if !info.IsDir() {
-			if info.Size() <= opts.maxFileSize {
-				all = append(all, discoveredFile{
-					root:    filepath.Dir(realRoot),
-					absPath: realRoot,
-					relPath: filepath.Base(realRoot),
-					size:    info.Size(),
-				})
+			if info.Size() > opts.maxFileSize {
+				opts.logger.Warn("skipping file exceeding max size", "path", rawTarget, "size", info.Size(), "max_size", opts.maxFileSize)
+				continue
 			}
+			all = append(all, discoveredFile{
+				root:    filepath.Dir(realRoot),
+				absPath: realRoot,
+				relPath: filepath.Base(realRoot),
+				size:    info.Size(),
+			})
 			continue
 		}
 

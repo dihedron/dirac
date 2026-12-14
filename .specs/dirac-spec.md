@@ -517,7 +517,7 @@ An embedded, pure-Go registry aligns scanner outputs with CycloneDX 1.7 `cryptog
 - Walk targets in deterministic lexicographical order.
 - With more than one target, every location starts with the target directory's name (`-2`, `-3`... for repeats), so targets never share sibling context.
 - Skip `.git/` unconditionally; honor the target's `.gitignore` (including `!` and leading `/`; not those of subdirectories) unless `--no-gitignore` is set; apply `--exclude` globs.
-- Skip files exceeding `--max-file-size` (record an `info` diagnostic, never OOM).
+- Skip files exceeding `--max-file-size` (never OOM). A file named as a target is logged at `warn`, one found while walking a directory at `info`. Neither counts as an errored file.
 - Skip binary files by inspecting the first 8 KiB for NUL (`0x00`) bytes or invalid UTF-8 sequences.
 - Symlinks: ignored by default; when `--follow-symlinks` is enabled, resolve `filepath.EvalSymlinks` and reject any target outside the scan root or forming a cycle.
 
