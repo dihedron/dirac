@@ -95,6 +95,7 @@ func (s *Scanner) Scan(_ context.Context, req *scannerv1.ScanRequest) (*scannerv
 		fset:       fset,
 		relPath:    relPath,
 		imports:    imports,
+		dotImports: dotImports(file),
 		consts:     consts,
 		isTestFile: isTestFile,
 		resp:       resp,
@@ -107,6 +108,7 @@ type scanCtx struct {
 	fset       *token.FileSet
 	relPath    string
 	imports    map[string]string
+	dotImports []string
 	consts     map[string]constant.Value
 	isTestFile bool
 	curFunc    string
@@ -185,6 +187,14 @@ func (c *scanCtx) resolvePkg(sel *ast.SelectorExpr) (pkgPath, fnName string, ok 
 }
 
 func (c *scanCtx) inspectCall(call *ast.CallExpr) {
+	// a bare name the file does not declare can come from a dot import; a
+	// package level declaration of the same name would not compile
+	if id, ok := call.Fun.(*ast.Ident); ok && id.Obj == nil {
+		for _, pkgPath := range c.dotImports {
+			c.handlePkgCall(pkgPath, id.Name, call)
+		}
+	}
+
 	// Handle chained call like ecdh.X25519().GenerateKey(...)
 	if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
 		pkgPath, fnName, ok := c.resolvePkg(sel)
@@ -606,6 +616,18 @@ func mapImports(file *ast.File) map[string]string {
 		}
 	}
 	return m
+}
+
+func dotImports(file *ast.File) []string {
+	var out []string
+	for _, imp := range file.Imports {
+		if imp.Name != nil && imp.Name.Name == "." {
+			if pkgPath, err := strconv.Unquote(imp.Path.Value); err == nil {
+				out = append(out, pkgPath)
+			}
+		}
+	}
+	return out
 }
 
 func defaultImportName(pkgPath string) string {

@@ -276,7 +276,7 @@ Dirac emits CycloneDX 1.7 JSON (`$schema: http://cyclonedx.org/schema/bom-1.7.sc
 | `*.go` (`*_test.go` opt-in via `--include-tests`)
 | `go/token`, `go/parser`, `go/ast`, `go/constant`
 | Stdlib `crypto/*` (`aes`, `cipher` GCM/CBC/CTR/CFB/OFB, `des`/`3des`, `rc4`, `rsa`, `ecdsa`, `ed25519`, `ecdh`, `mlkem`, `sha*`, `md5`, `hmac`, `hkdf`, `pbkdf2`, `tls.Config`, `x509`); `x/crypto/*` (`chacha20poly1305`, `argon2`, `bcrypt`, `scrypt`, `blake2*`, `ssh`); `circl`, `golang-jwt/jwt`, `filippo.io/age`.
-| Tracks import aliases; folds package-level `const` across sibling `.go` files (2 MiB budget); dynamic sizes tagged `confidence=medium`.
+| Tracks import aliases and calls through dot imports; folds package-level `const` across sibling `.go` files (2 MiB budget); dynamic sizes tagged `confidence=medium`.
 |===
 
 [%landscape]
