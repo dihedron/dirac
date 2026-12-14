@@ -670,16 +670,18 @@ func strOr(m map[string]any, key, def string) string {
 	return def
 }
 
+// intOr reads a size parameter. It comes from the scanned file, so a value
+// that is no plausible key size (and might not fit an int32) gives def.
 func intOr(m map[string]any, key string, def int) int {
-	if v, ok := m[key]; ok && v != nil {
-		switch t := v.(type) {
-		case int:
-			return t
-		case string:
-			if n, err := strconv.Atoi(t); err == nil {
-				return n
-			}
-		}
+	var n int
+	switch t := m[key].(type) {
+	case int:
+		n = t
+	case string:
+		n, _ = strconv.Atoi(t)
 	}
-	return def
+	if n <= 0 || n > 1<<20 {
+		return def
+	}
+	return n
 }
