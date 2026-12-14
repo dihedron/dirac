@@ -90,7 +90,7 @@ bench: ## run the benchmarks
 	@go test -run '^$$' -bench=. -benchmem ./...
 
 .PHONY: manual
-manual: ## set the single release Manual into build/pdf/dirac-manual.pdf with aldvs (sources: docs/, not written yet)
+manual: ## set the single release Manual into build/pdf/dirac-manual.pdf with aldvs (sources: docs/manual.adoc)
 	@mkdir -p build/pdf
 	aldvs document compile -f pdf -o build/pdf/dirac-manual.pdf docs/manual.adoc
 
