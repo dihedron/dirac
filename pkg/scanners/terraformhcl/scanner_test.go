@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/dihedron/dirac/internal/cbom"
+	"github.com/dihedron/dirac/internal/redaction"
 	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
 	"github.com/dihedron/dirac/pkg/scanners/terraformhcl"
 )
@@ -173,8 +174,9 @@ func TestScanTFJSONAndInlinePrivateKeyRedacted(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Scan(inline) error = %v", err)
 	}
+	redaction.ScrubResponse(inlineResp)
 	if len(inlineResp.Assets) != 1 || inlineResp.Assets[0].Attributes["dirac:hardcoded-secret"] != "true" {
-		t.Fatalf("expected 1 hardcoded-secret asset, got %+v", inlineResp.Assets)
+		t.Fatalf("expected 1 hardcoded-secret asset after redaction, got %+v", inlineResp.Assets)
 	}
 	if strings.Contains(inlineResp.String(), fakeBody) {
 		t.Fatal("inline private key body leaked into response")

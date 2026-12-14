@@ -122,9 +122,10 @@ func TestScrubResponse(t *testing.T) {
 					},
 				},
 				Attributes: map[string]string{
-					"dirac:resource": "tls_private_key.example",
-					"private_key":    privPEM,
-					"password":       "s3cr3t",
+					"dirac:resource":         "tls_private_key.example",
+					"dirac:hardcoded-secret": "true",
+					"private_key":            privPEM,
+					"password":               "s3cr3t",
 				},
 			},
 		},
@@ -158,6 +159,19 @@ func TestScrubResponse(t *testing.T) {
 	}
 	if asset.Attributes["dirac:resource"] != "tls_private_key.example" {
 		t.Fatalf("safe attribute altered: %q", asset.Attributes["dirac:resource"])
+	}
+	if asset.Attributes["dirac:hardcoded-secret"] != "true" {
+		t.Fatalf("dirac:hardcoded-secret flag dropped or altered: %q", asset.Attributes["dirac:hardcoded-secret"])
+	}
+	// only the flag itself passes: any other value under its name is dropped
+	for _, v := range []string{privPEM, "s3cr3t"} {
+		smuggled := &scannerv1.ScanResponse{Assets: []*scannerv1.CryptoAsset{{
+			Attributes: map[string]string{"dirac:hardcoded-secret": v},
+		}}}
+		redaction.ScrubResponse(smuggled)
+		if got, ok := smuggled.Assets[0].Attributes["dirac:hardcoded-secret"]; ok {
+			t.Fatalf("value %q passed under the flag's name as %q", v, got)
+		}
 	}
 	if strings.Contains(resp.Diagnostics[0].Message, "PRIVATE KEY") {
 		t.Fatalf("diagnostic message leaked private key: %q", resp.Diagnostics[0].Message)
