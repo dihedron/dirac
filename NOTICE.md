@@ -4,7 +4,7 @@ This product (`dirac`) includes or depends on third-party software and schema fi
 
 ## CycloneDX JSON Schemas
 
-- Files under `internal/cbom/schemas/` (`bom-1.7.schema.json`, `cryptography-defs.schema.json`, `jsf-0.82.schema.json`, `spdx.schema.json`) are derived from the OWASP CycloneDX Specification.
+- Files under `internal/cbom/cbomtest/schemas/` (`bom-1.7.schema.json`, `cryptography-defs.schema.json`, `jsf-0.82.schema.json`, `spdx.schema.json`) are derived from the OWASP CycloneDX Specification.
 - License: Apache License 2.0 (`licenses/Apache-2.0-CycloneDX.txt`).
 
 ## Go Module Dependencies

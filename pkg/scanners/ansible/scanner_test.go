@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/dihedron/dirac/internal/cbom"
+	"github.com/dihedron/dirac/internal/cbom/cbomtest"
 	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
 	"github.com/dihedron/dirac/pkg/scanners/ansible"
 	"golang.org/x/crypto/ssh"
@@ -259,7 +260,7 @@ def run_module():
 	if err != nil {
 		t.Fatalf("EncodeJSON: %v", err)
 	}
-	if err := cbom.ValidateJSON(raw); err != nil {
+	if err := cbomtest.ValidateJSON(raw); err != nil {
 		t.Fatalf("CBOM schema invalid: %v\n%s", err, string(raw))
 	}
 }

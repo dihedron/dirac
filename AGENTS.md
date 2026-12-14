@@ -42,7 +42,7 @@ One module with the cryptographic asset scanner host CLI (`dirac`), the public p
 * `internal/cli/clitest/` — CLI test harness.
 * `internal/engine/` — Safe directory walking, routing, context attachment, and concurrent orchestration.
 * `internal/pluginhost/` — Plugin discovery, SHA-256 `SecureConfig` verification, `AutoMTLS`, env sanitization, and lifecycle management.
-* `internal/cbom/` — CycloneDX 1.7 JSON builder, cryptography registry, deduplicator, and embedded schema validation.
+* `internal/cbom/` — CycloneDX 1.7 JSON builder, cryptography registry and deduplicator. `cbomtest/` holds the embedded schema validation, for tests only.
 * `pkg/metadata/` — Build metadata injected at link time.
 * `*.mk` — `help.mk`, `go.mk` and `release.mk` are shared with the sibling projects (keep them in sync); `Makefile` and `custom.mk` hold this project's settings and targets.
 * `packaging/` — Packaging key and its creation script.

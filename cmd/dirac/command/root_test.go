@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/dihedron/dirac/cmd/dirac/command"
-	"github.com/dihedron/dirac/internal/cbom"
+	"github.com/dihedron/dirac/internal/cbom/cbomtest"
 	"github.com/dihedron/dirac/internal/cli/clitest"
 )
 
@@ -161,7 +161,7 @@ func TestScanCommandEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read output CBOM: %v", err)
 	}
-	if err := cbom.ValidateJSON(raw); err != nil {
+	if err := cbomtest.ValidateJSON(raw); err != nil {
 		t.Fatalf("output CBOM failed CycloneDX 1.7 validation: %v\n%s", err, string(raw))
 	}
 	if !strings.Contains(string(raw), "AES-256-GCM") {
@@ -179,7 +179,7 @@ func TestScanCommandEndToEnd(t *testing.T) {
 	if stdoutRes.ExitCode != 0 {
 		t.Fatalf("scan stdout exit = %d, stderr = %s", stdoutRes.ExitCode, stdoutRes.Stderr)
 	}
-	if err := cbom.ValidateJSON([]byte(stdoutRes.Stdout)); err != nil {
+	if err := cbomtest.ValidateJSON([]byte(stdoutRes.Stdout)); err != nil {
 		t.Fatalf("stdout CBOM invalid: %v", err)
 	}
 

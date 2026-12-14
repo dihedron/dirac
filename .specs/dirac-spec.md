@@ -73,7 +73,7 @@ dirac/
 │   │   └── version/
 │   ├── engine/                         # Directory walk, routing, worker pool, orchestration
 │   ├── pluginhost/                     # Discovery, SHA-256 verification, lifecycle, slog bridge
-│   ├── cbom/                           # CycloneDX 1.7 builder, registry, deduplicator, schema validator
+│   ├── cbom/                           # CycloneDX 1.7 builder, registry, deduplicator; test-only schema validator (cbomtest/)
 │   └── redaction/                      # Defense-in-depth secret & private-key scrubber
 ├── docs/                               # Markdown sources for the single PDF release Manual
 ├── testdata/                           # Synthetic fixtures (no real secrets/keys)
@@ -434,7 +434,7 @@ message HealthResponse {
 
 ### 6.1 Document Envelope
 
-Every output file MUST validate against `bom-1.7.schema.json` and `cryptography-defs.schema.json`:
+Every output file MUST validate against `bom-1.7.schema.json` and `cryptography-defs.schema.json`. The tests enforce this with `internal/cbom/cbomtest`; `dirac` does not validate at run time, so the schemas and the validator stay out of the shipped binary:
 
 ```json
 {

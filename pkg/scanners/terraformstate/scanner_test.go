@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/dihedron/dirac/internal/cbom"
+	"github.com/dihedron/dirac/internal/cbom/cbomtest"
 	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
 	"github.com/dihedron/dirac/pkg/scanners/terraformstate"
 	"golang.org/x/crypto/ssh"
@@ -179,7 +180,7 @@ func TestScanStateV4ZeroPrivateKeyLeakAndX509Parsing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("EncodeJSON: %v", err)
 	}
-	if err := cbom.ValidateJSON(raw); err != nil {
+	if err := cbomtest.ValidateJSON(raw); err != nil {
 		t.Fatalf("CBOM invalid: %v\n%s", err, string(raw))
 	}
 	if strings.Contains(string(raw), privBodyLine) {
