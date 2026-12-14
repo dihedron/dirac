@@ -181,8 +181,8 @@ Follows the `<object> <verb>` convention:
 | --- | --- |
 | `0` | Success (CBOM emitted; partial file warnings allowed unless `--fail-on-error`) |
 | `1` | Runtime or scan error (I/O failure, parse error with `--fail-on-error`, plugin crash, or a scan cancelled or timed out, which writes no CBOM) |
-| `2` | Invalid CLI usage, bad flags, or invalid configuration |
-| `3` | Security / plugin verification failure (checksum mismatch, unsafe permissions, handshake error) |
+| `2` | Invalid CLI usage, bad flags, or invalid configuration (including a `--scanners` ID that matches no discovered plugin) |
+| `3` | Security / plugin verification failure (checksum mismatch, unreadable or corrupt manifest, unsafe permissions, handshake error) |
 
 ---
 
@@ -214,6 +214,7 @@ Search order (first match per `<id>` wins; duplicate IDs in the *same* directory
 
 - By default, `pluginhost` looks for `checksums.sha256` alongside the plugin directory (or `--plugin-checksums`).
 - When present, `pluginhost` passes `plugin.SecureConfig{Checksum: ..., Hash: sha256.New()}` directly to `go-plugin` so `go-plugin` verifies the binary digest immediately before `exec`.
+- A manifest that exists but cannot be read or parsed is a verification failure (exit code `3`), even with `--allow-unverified-plugins`. Only an absent one counts as not available.
 - If no checksum manifest is available:
   - In **release builds** (stamped version `!= 0.0.0`): refuse to execute unverified plugins unless `--allow-unverified-plugins` is explicitly set (exit code `3`).
   - In **dev builds** (`0.0.0`): require `--allow-unverified-plugins` or a manifest; never silently skip verification without logging a warning.
@@ -225,7 +226,7 @@ Search order (first match per `<id>` wins; duplicate IDs in the *same* directory
 - Before spawning, the host strips sensitive environment variables (Section 10, Threat T4) and passes only an explicit minimal allowlist (`PATH`, `HOME`, `TMPDIR`, `LANG`, `TZ`, plus `DIRAC_PLUGIN`).
 - If a plugin crashes mid-scan:
   - In-flight RPCs on that plugin return an error recorded as a file diagnostic.
-  - `pluginhost` restarts the crashed plugin at most **once** per scan (`maxRestarts = 1`).
+  - `pluginhost` restarts the crashed plugin at most **once** per scan (`maxRestarts = 1`). The restart has its own 10-second deadline, independent of the failed call, and callers that saw the same crash do not wait for it again.
   - A second crash marks the plugin dead for the remainder of the scan and records a scan-level error.
 - On completion or `context` cancellation, every plugin client is shut down cleanly via `client.Kill()` with a 5-second grace period before `SIGKILL`.
 
@@ -576,6 +577,7 @@ All five scanners are written in pure Go (`CGO_ENABLED=0`) and ship as separate 
 - **Content Match Heuristic:** Either:
   1. Raw State v4 format: JSON object with integer `"version": 4`, `"lineage"`, and `"resources"` array.
   2. `terraform show -json` / `tofu show -json` state format: JSON object with `"format_version"` and `"values": { "root_module": ... }` (and without `"resource_changes"`).
+- **Sensitivity:** values listed in `sensitive_attributes` (State v4) or marked in `sensitive_values` (`show -json`) are dropped before mapping. A path step that cannot be followed drops the whole value it points into.
 - **Parser:** Go stdlib `encoding/json`.
 - **Extraction Strategy:**
   - Reuses `pkg/scanners/terraformcommon` resource mappers against `resources[].instances[].attributes` (v4) or `values.root_module` (`show -json`).

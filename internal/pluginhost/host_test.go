@@ -320,3 +320,50 @@ func TestDefaultPluginDirsAndChecksumErrors(t *testing.T) {
 		t.Fatalf("Discover with bad manifest = %v, want ErrSecurityVerification", err)
 	}
 }
+
+func TestCorruptAutoManifestAndUnknownAllowlist(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("corrupt checksums.sha256 in plugin dir fails even with AllowUnverifiedPlugins (AUD-02)", func(t *testing.T) {
+		dir := t.TempDir()
+		installMockPlugin(t, dir, "dirac-scanner-mock", false)
+		if err := os.WriteFile(filepath.Join(dir, "checksums.sha256"), []byte("corrupt-line\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pluginhost.Discover(pluginhost.DiscoverOptions{PluginDirs: []string{dir}}); !errors.Is(err, pluginhost.ErrSecurityVerification) {
+			t.Fatalf("Discover with corrupt checksums.sha256 = %v, want ErrSecurityVerification", err)
+		}
+		if _, err := pluginhost.Start(ctx, pluginhost.StartOptions{
+			PluginDirs:             []string{dir},
+			AllowUnverifiedPlugins: true,
+			Logger:                 testLogger(),
+		}); !errors.Is(err, pluginhost.ErrSecurityVerification) {
+			t.Fatalf("Start with corrupt checksums.sha256 = %v, want ErrSecurityVerification", err)
+		}
+	})
+
+	t.Run("corrupt checksums.sha256 in unrelated empty dir does not block valid plugin dir", func(t *testing.T) {
+		emptyBad := t.TempDir()
+		if err := os.WriteFile(filepath.Join(emptyBad, "checksums.sha256"), []byte("corrupt\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		goodDir := t.TempDir()
+		installMockPlugin(t, goodDir, "dirac-scanner-mock", true)
+		plugins, err := pluginhost.Discover(pluginhost.DiscoverOptions{PluginDirs: []string{emptyBad, goodDir}})
+		if err != nil || len(plugins) != 1 {
+			t.Fatalf("Discover = (%v, %v), want 1 plugin", plugins, err)
+		}
+	})
+
+	t.Run("unknown scanner ID in Allowlist fails with ErrPluginNotFound (AUD-05)", func(t *testing.T) {
+		dir := t.TempDir()
+		installMockPlugin(t, dir, "dirac-scanner-mock", true)
+		_, err := pluginhost.Discover(pluginhost.DiscoverOptions{
+			PluginDirs: []string{dir},
+			Allowlist:  []string{"mock", "typo-scanner"},
+		})
+		if !errors.Is(err, pluginhost.ErrPluginNotFound) {
+			t.Fatalf("Discover with typo in Allowlist = %v, want ErrPluginNotFound", err)
+		}
+	})
+}

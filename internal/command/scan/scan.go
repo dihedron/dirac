@@ -3,6 +3,7 @@ package scan
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"runtime"
 	"strings"
@@ -70,6 +71,9 @@ func (c *Command) Execute(_ []string) error {
 		Logger:                 c.RT.Logger,
 	})
 	if err != nil {
+		if errors.Is(err, pluginhost.ErrPluginNotFound) {
+			return command.WrapExit(command.ExitUsage, err)
+		}
 		return err
 	}
 	defer mgr.Close()
