@@ -37,6 +37,7 @@ var sensitiveKeySubstrings = []string{
 	"passphrase",
 	"token",
 	"pkcs12",
+	"pfx",
 	"key_material",
 	"vault_ciphertext",
 }
