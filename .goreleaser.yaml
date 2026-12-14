@@ -12,6 +12,8 @@ env:
 before:
   hooks:
     - go mod download
+    # the Manual is set with aldvs and ships with every release
+    - make manual
     # the plugins' checksum manifests are appended to by the build hooks, so
     # they start empty
     - sh -c 'rm -rf build/plugins build/completions && mkdir -p build/completions && go run ./cmd/dirac completion bash >build/completions/dirac && go run ./cmd/dirac completion zsh >build/completions/_dirac && go run ./cmd/dirac completion fish >build/completions/dirac.fish && go run ./cmd/dirac completion powershell >build/completions/dirac.ps1'
@@ -118,6 +120,8 @@ archives:
       - NOTICE.md
       - README.md
       - licenses/*
+      - src: build/pdf/dirac-manual.pdf
+        dst: docs/dirac-manual.pdf
       - src: build/completions/*
         dst: completions/
       # dirac looks for its plugins in plugins/ next to itself
@@ -152,6 +156,8 @@ nfpms:
     contents:
       - src: ./NOTICE.md
         dst: /usr/share/doc/dirac/NOTICE.md
+      - src: ./build/pdf/dirac-manual.pdf
+        dst: /usr/share/doc/dirac/dirac-manual.pdf
       - src: ./build/completions/dirac
         dst: /usr/share/bash-completion/completions/dirac
       - src: ./build/completions/_dirac
@@ -186,6 +192,9 @@ sboms:
 
 checksum:
   name_template: checksums.txt
+  # the signature of the checksums file covers the manual too
+  extra_files:
+    - glob: ./build/pdf/*.pdf
 
 # the checksums file covers every archive, package and SBOM: its detached signature,
 # made with the packaging key whose fingerprint is in GPG_FINGERPRINT, vouches
@@ -207,6 +216,8 @@ signs:
       - "${artifact}"
 
 release:
+  extra_files:
+    - glob: ./build/pdf/*.pdf
   footer: |
     ---
     Released by [GoReleaser](https://github.com/goreleaser/goreleaser).

@@ -158,7 +158,7 @@ vuln: ## check go.mod and the code for known vulnerabilities with govulncheck; o
 snapshot: signing-check lint go-snapshot ## build the archives and the rpm, deb and apk packages for Linux, Windows and macOS into dist/ (signed if GPG_FINGERPRINT and GPG_KEY_FILE are set)
 
 .PHONY: release
-release: signing-check lint ## build a release version (requires a valid tag and the packaging key) and publish it
+release: signing-check check ## build a release version (requires a valid tag and the packaging key) and publish it
 	@test -n "$(GPG_FINGERPRINT)" || { echo "a release must be signed: set GPG_FINGERPRINT and GPG_KEY_FILE" >&2; exit 1; }
 	@$(MAKE) --no-print-directory go-release
 

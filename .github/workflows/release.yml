@@ -38,6 +38,9 @@ jobs:
           version: v2.14
           install-only: true
 
+      - name: Install aldvs (sets the Manual)
+        run: go install github.com/dihedron/aldvs/cmd/aldvs@v0.14.1
+
       - name: Install Syft
         uses: anchore/sbom-action/download-syft@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
         with:
