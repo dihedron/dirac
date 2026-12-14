@@ -10,3 +10,7 @@ regexes = [
   '''EC_secp384r1''',
   '''EC_secp521r1''',
 ]
+
+[[allowlists]]
+description = "git-ignored build output"
+paths = ['''(^|/)dist/''', '''(^|/)build/''', '''(^|/)bin/''']

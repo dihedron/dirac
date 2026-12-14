@@ -1,0 +1,6 @@
+{
+    "sonarlint.connectedMode.project": {
+        "connectionId": "dihedron",
+        "projectKey": "dihedron_dirac"
+    }
+}

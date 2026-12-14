@@ -342,8 +342,8 @@ func buildAlgorithmProps(in *scannerv1.AlgorithmProperties, cp *cdx.CryptoProper
 		EllipticCurve:          registry.NormalizeCurve(in.EllipticCurve),
 		ExecutionEnvironment:   cdx.CryptoExecutionEnvironment(in.ExecutionEnvironment),
 		ImplementationPlatform: cdx.ImplementationPlatform(in.ImplementationPlatform),
-		Mode:                   cdx.CryptoAlgorithmMode(in.Mode),
-		Padding:                cdx.CryptoPadding(in.Padding),
+		Mode:                   normalizeMode(in.Mode),
+		Padding:                normalizePadding(in.Padding),
 	}
 	if ap.Primitive == "" {
 		ap.Primitive = cdx.CryptoPrimitiveUnknown
@@ -480,7 +480,7 @@ func buildMaterialProps(in *scannerv1.RelatedCryptoMaterialProperties, localToRe
 		return &cdx.RelatedCryptoMaterialProperties{Type: cdx.RelatedCryptoMaterialTypeUnknown}
 	}
 	mp := &cdx.RelatedCryptoMaterialProperties{
-		Type:   cdx.RelatedCryptoMaterialType(in.Type),
+		Type:   normalizeMaterialType(in.Type),
 		ID:     in.Id,
 		State:  cdx.CryptoKeyState(in.State),
 		Format: in.Format,
@@ -740,6 +740,41 @@ func slug(s string) string {
 func shortHash(s string) string {
 	sum := sha256.Sum256([]byte(s))
 	return hex.EncodeToString(sum[:6])
+}
+
+func normalizeMode(raw string) cdx.CryptoAlgorithmMode {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "":
+		return ""
+	case "cbc", "ecb", "ccm", "gcm", "cfb", "ofb", "ctr", "other", "unknown":
+		return cdx.CryptoAlgorithmMode(strings.ToLower(strings.TrimSpace(raw)))
+	default:
+		return cdx.CryptoAlgorithmModeOther
+	}
+}
+
+func normalizeMaterialType(raw string) cdx.RelatedCryptoMaterialType {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "private-key", "public-key", "secret-key", "key", "ciphertext", "signature",
+		"digest", "initialization-vector", "nonce", "seed", "salt", "shared-secret",
+		"tag", "additional-data", "password", "credential", "token", "other", "unknown":
+		return cdx.RelatedCryptoMaterialType(strings.ToLower(strings.TrimSpace(raw)))
+	case "":
+		return cdx.RelatedCryptoMaterialTypeUnknown
+	default:
+		return cdx.RelatedCryptoMaterialTypeOther
+	}
+}
+
+func normalizePadding(raw string) cdx.CryptoPadding {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "":
+		return ""
+	case "pkcs5", "pkcs7", "pkcs1v15", "oaep", "raw", "other", "unknown":
+		return cdx.CryptoPadding(strings.ToLower(strings.TrimSpace(raw)))
+	default:
+		return cdx.CryptoPaddingOther
+	}
 }
 
 func formatConfidence(c scannerv1.Confidence) string {

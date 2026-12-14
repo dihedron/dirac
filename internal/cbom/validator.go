@@ -23,10 +23,10 @@ func loadSchema() (*jsonschema.Schema, error) {
 	compileOnce.Do(func() {
 		compiler := jsonschema.NewCompiler()
 		files := map[string]string{
-			"http://cyclonedx.org/schema/bom-1.7.schema.json":               "schemas/bom-1.7.schema.json",
-			"http://cyclonedx.org/schema/cryptography-defs.schema.json":     "schemas/cryptography-defs.schema.json",
-			"http://cyclonedx.org/schema/jsf-0.82.schema.json":              "schemas/jsf-0.82.schema.json",
-			"http://cyclonedx.org/schema/spdx.schema.json":                  "schemas/spdx.schema.json",
+			"http://cyclonedx.org/schema/bom-1.7.schema.json":           "schemas/bom-1.7.schema.json",
+			"http://cyclonedx.org/schema/cryptography-defs.schema.json": "schemas/cryptography-defs.schema.json",
+			"http://cyclonedx.org/schema/jsf-0.82.schema.json":          "schemas/jsf-0.82.schema.json",
+			"http://cyclonedx.org/schema/spdx.schema.json":              "schemas/spdx.schema.json",
 		}
 		for uri, path := range files {
 			raw, err := schemaFS.ReadFile(path)

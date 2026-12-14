@@ -2,10 +2,8 @@
 package version
 
 import (
-	"fmt"
-
-	"github.com/dihedron/dirac/internal/buildinfo"
 	"github.com/dihedron/dirac/internal/command"
+	"github.com/dihedron/dirac/pkg/metadata"
 )
 
 // Command implements `dirac version`.
@@ -18,9 +16,9 @@ type Command struct {
 // Execute runs `dirac version`.
 func (c *Command) Execute(_ []string) error {
 	if c.Verbose {
-		_, err := fmt.Fprint(c.RT.Stdout, buildinfo.Verbose())
-		return err
+		metadata.PrintFull(c.RT.Stdout)
+	} else {
+		metadata.Print(c.RT.Stdout)
 	}
-	_, err := fmt.Fprintln(c.RT.Stdout, buildinfo.Compact())
-	return err
+	return nil
 }

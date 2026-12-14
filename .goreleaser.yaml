@@ -1,0 +1,212 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+# The build metadata comes from go.mk through the _GO_MK_VARS_* variables:
+# make go-dev, make go-snapshot and make go-release set them.
+
+version: 2
+
+project_name: dirac
+
+env:
+  - CGO_ENABLED=0
+
+before:
+  hooks:
+    - go mod download
+    # the plugins' checksum manifests are appended to by the build hooks, so
+    # they start empty
+    - sh -c 'rm -rf build/plugins build/completions && mkdir -p build/completions && go run ./cmd/dirac completion bash >build/completions/dirac && go run ./cmd/dirac completion zsh >build/completions/_dirac && go run ./cmd/dirac completion fish >build/completions/dirac.fish && go run ./cmd/dirac completion powershell >build/completions/dirac.ps1'
+
+builds:
+  - id: dirac
+    main: ./cmd/dirac
+    binary: dirac
+    goos: &goos [linux, windows, darwin]
+    goarch: &goarch [amd64, arm64]
+    # one amd64 level, so that one checksum manifest matches the packaged plugins
+    goamd64: [v1]
+    flags: [-trimpath]
+    ldflags: &ldflags
+      - -s -w
+      - -X '{{.Env._GO_MK_VARS_METADATA_PACKAGE}}.Description={{.Env._GO_MK_VARS_DESCRIPTION}}'
+      - -X '{{.Env._GO_MK_VARS_METADATA_PACKAGE}}.Copyright={{.Env._GO_MK_VARS_COPYRIGHT}}'
+      - -X '{{.Env._GO_MK_VARS_METADATA_PACKAGE}}.License={{.Env._GO_MK_VARS_LICENSE}}'
+      - -X '{{.Env._GO_MK_VARS_METADATA_PACKAGE}}.LicenseURL={{.Env._GO_MK_VARS_LICENSE_URL}}'
+      - -X '{{.Env._GO_MK_VARS_METADATA_PACKAGE}}.Version={{.Version}}'
+      - -X '{{.Env._GO_MK_VARS_METADATA_PACKAGE}}.Vendor={{.Env._GO_MK_VARS_VENDOR}}'
+      - -X '{{.Env._GO_MK_VARS_METADATA_PACKAGE}}.Maintainer={{.Env._GO_MK_VARS_MAINTAINER}}'
+      - -X '{{.Env._GO_MK_VARS_METADATA_PACKAGE}}.BuildTime={{.Now}}'
+      - -X '{{.Env._GO_MK_VARS_METADATA_PACKAGE}}.GitTag={{.Tag}}'
+      - -X '{{.Env._GO_MK_VARS_METADATA_PACKAGE}}.GitCommit={{.Commit}}'
+      - -X '{{.Env._GO_MK_VARS_METADATA_PACKAGE}}.GitTreeState={{.GitTreeState}}'
+      - -X '{{.Env._GO_MK_VARS_METADATA_PACKAGE}}.GitBranch={{.Branch}}'
+      - -X '{{.Env._GO_MK_VARS_METADATA_PACKAGE}}.GoReleaserVersion={{.Env._GORELEASER_VERSION}}'
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+  # each plugin appends its digest to the manifest of its platform, which goes
+  # next to the plugins in the archives and packages (threat T1)
+  - id: terraform-hcl
+    main: ./cmd/dirac-scanner-terraform-hcl
+    binary: dirac-scanner-terraform-hcl
+    goos: *goos
+    goarch: *goarch
+    goamd64: [v1]
+    flags: [-trimpath]
+    ldflags: *ldflags
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    hooks: &manifest
+      post:
+        - cmd: sh -c 'd=build/plugins/{{ .Os }}_{{ .Arch }} && mkdir -p "$d" && cp "{{ .Path }}" "$d/" && cd "$d" && sha256sum "{{ .Name }}" >>checksums.sha256'
+
+  - id: terraform-plan
+    main: ./cmd/dirac-scanner-terraform-plan
+    binary: dirac-scanner-terraform-plan
+    goos: *goos
+    goarch: *goarch
+    goamd64: [v1]
+    flags: [-trimpath]
+    ldflags: *ldflags
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    hooks: *manifest
+
+  - id: terraform-state
+    main: ./cmd/dirac-scanner-terraform-state
+    binary: dirac-scanner-terraform-state
+    goos: *goos
+    goarch: *goarch
+    goamd64: [v1]
+    flags: [-trimpath]
+    ldflags: *ldflags
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    hooks: *manifest
+
+  - id: ansible
+    main: ./cmd/dirac-scanner-ansible
+    binary: dirac-scanner-ansible
+    goos: *goos
+    goarch: *goarch
+    goamd64: [v1]
+    flags: [-trimpath]
+    ldflags: *ldflags
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    hooks: *manifest
+
+  - id: go
+    main: ./cmd/dirac-scanner-go
+    binary: dirac-scanner-go
+    goos: *goos
+    goarch: *goarch
+    goamd64: [v1]
+    flags: [-trimpath]
+    ldflags: *ldflags
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    hooks: *manifest
+
+archives:
+  - id: dirac
+    ids: [dirac]
+    formats: [tar.gz]
+    name_template: >-
+      dirac_
+      {{- .Version }}_
+      {{- title .Os }}_
+      {{- if eq .Arch "amd64" }}x86_64{{ else }}{{ .Arch }}{{ end }}
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - LICENSE
+      - NOTICE.md
+      - README.md
+      - licenses/*
+      - src: build/completions/*
+        dst: completions/
+      # dirac looks for its plugins in plugins/ next to itself
+      - src: "build/plugins/{{ .Os }}_{{ .Arch }}/*"
+        dst: plugins/
+        strip_parent: true
+
+nfpms:
+  - id: dirac
+    package_name: dirac
+    ids: [dirac]
+    description: |
+      dirac scans Terraform code, plans and state, Ansible playbooks and
+      modules, and Go sources for cryptographic assets and writes a
+      CycloneDX 1.7 CBOM.
+    homepage: "https://github.com/dihedron/dirac"
+    maintainer: "Andrea Funtò <dihedron.dev@gmail.com>"
+    vendor: "Andrea Funtò"
+    license: "Apache-2.0"
+    formats: [deb, rpm, apk]
+    section: default
+    priority: optional
+    # signed with the packaging key when GPG_KEY_FILE names its armored
+    # private key (passphrase in NFPM_PASSPHRASE); unsigned otherwise
+    rpm:
+      signature:
+        key_file: '{{ if index .Env "GPG_KEY_FILE" }}{{ .Env.GPG_KEY_FILE }}{{ end }}'
+    deb:
+      signature:
+        key_file: '{{ if index .Env "GPG_KEY_FILE" }}{{ .Env.GPG_KEY_FILE }}{{ end }}'
+        type: origin
+    contents:
+      - src: ./NOTICE.md
+        dst: /usr/share/doc/dirac/NOTICE.md
+      - src: ./build/completions/dirac
+        dst: /usr/share/bash-completion/completions/dirac
+      - src: ./build/completions/_dirac
+        dst: /usr/share/zsh/site-functions/_dirac
+      - src: ./build/completions/dirac.fish
+        dst: /usr/share/fish/vendor_completions.d/dirac.fish
+      - src: "build/plugins/{{ .Os }}_{{ .Arch }}/dirac-scanner-*"
+        dst: /usr/lib/dirac/plugins/
+        file_info:
+          mode: 0755
+      - src: "build/plugins/{{ .Os }}_{{ .Arch }}/checksums.sha256"
+        dst: /usr/lib/dirac/plugins/checksums.sha256
+
+source:
+  enabled: true
+  name_template: "{{ .ProjectName }}_{{ .Version }}_source"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+
+sboms:
+  - cmd: syft
+    documents:
+      - "${artifact}.cdx.json"
+    args: ["$artifact", "--output", "cyclonedx-json=$document", "-vvv"]
+    artifacts: package
+    disable: false
+
+checksum:
+  name_template: checksums.txt
+
+# the checksums file covers every archive, package and SBOM: its detached signature,
+# made with the packaging key whose fingerprint is in GPG_FINGERPRINT, vouches
+# for all of them. make snapshot skips it when GPG_FINGERPRINT is unset; make
+# release requires it.
+signs:
+  - id: checksums
+    artifacts: checksum
+    signature: "${artifact}.asc"
+    args:
+      - --batch
+      - --yes
+      - --local-user
+      - "{{ .Env.GPG_FINGERPRINT }}"
+      - --armor
+      - --output
+      - "${signature}"
+      - --detach-sign
+      - "${artifact}"
+
+release:
+  footer: |
+    ---
+    Released by [GoReleaser](https://github.com/goreleaser/goreleaser).

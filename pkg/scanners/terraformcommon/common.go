@@ -27,17 +27,17 @@ type tlsPolicyInfo struct {
 }
 
 var awsTLSPolicies = map[string]tlsPolicyInfo{
-	"ELBSecurityPolicy-TLS13-1-2-2021-06":      {version: "1.3", cipherSuites: []string{"TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"}},
-	"ELBSecurityPolicy-TLS13-1-3-2021-06":      {version: "1.3", cipherSuites: []string{"TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"}},
-	"ELBSecurityPolicy-TLS13-1-2-Res-2021-06":  {version: "1.3", cipherSuites: []string{"TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"}},
-	"ELBSecurityPolicy-FS-1-2-Res-2020-10":     {version: "1.2", cipherSuites: []string{"TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"}},
-	"ELBSecurityPolicy-2016-08":                {version: "1.0", cipherSuites: []string{"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", "TLS_RSA_WITH_AES_128_CBC_SHA"}},
-	"TLSv1.2_2021":                             {version: "1.2", cipherSuites: []string{"TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"}},
-	"TLSv1.2_2019":                             {version: "1.2", cipherSuites: []string{"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"}},
-	"TLS_1_2":                                  {version: "1.2"},
-	"TLS_1_3":                                  {version: "1.3"},
-	"Policy-Min-TLS-1-2-2019-07":               {version: "1.2"},
-	"Policy-Min-TLS-1-2-PFS-2023-10":           {version: "1.2"},
+	"ELBSecurityPolicy-TLS13-1-2-2021-06":     {version: "1.3", cipherSuites: []string{"TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"}},
+	"ELBSecurityPolicy-TLS13-1-3-2021-06":     {version: "1.3", cipherSuites: []string{"TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"}},
+	"ELBSecurityPolicy-TLS13-1-2-Res-2021-06": {version: "1.3", cipherSuites: []string{"TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"}},
+	"ELBSecurityPolicy-FS-1-2-Res-2020-10":    {version: "1.2", cipherSuites: []string{"TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"}},
+	"ELBSecurityPolicy-2016-08":               {version: "1.0", cipherSuites: []string{"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", "TLS_RSA_WITH_AES_128_CBC_SHA"}},
+	"TLSv1.2_2021":                            {version: "1.2", cipherSuites: []string{"TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"}},
+	"TLSv1.2_2019":                            {version: "1.2", cipherSuites: []string{"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"}},
+	"TLS_1_2":                                 {version: "1.2"},
+	"TLS_1_3":                                 {version: "1.3"},
+	"Policy-Min-TLS-1-2-2019-07":              {version: "1.2"},
+	"Policy-Min-TLS-1-2-PFS-2023-10":          {version: "1.2"},
 }
 
 // MapResource converts a Terraform resource into normalized CryptoAssets and relations.
@@ -248,8 +248,8 @@ func mapTLSCert(in ResourceInput) ([]*scannerv1.CryptoAsset, []*scannerv1.AssetR
 			AssetType: scannerv1.AssetType_ASSET_TYPE_RELATED_CRYPTO_MATERIAL,
 			Properties: &scannerv1.CryptoAsset_Material{
 				Material: &scannerv1.RelatedCryptoMaterialProperties{
-					Type:   "certificate-signing-request",
-					Format: "PEM",
+					Type:   "other",
+					Format: "CSR-PEM",
 				},
 			},
 			Occurrences: occ,
@@ -324,9 +324,10 @@ func mapAWSKMSKey(in ResourceInput) ([]*scannerv1.CryptoAsset, []*scannerv1.Asse
 
 func mapAWSKMSSpec(spec, usage string) (string, *scannerv1.AlgorithmProperties, string, *int32) {
 	fns := []string{"encrypt", "decrypt"}
-	if usage == "SIGN_VERIFY" {
+	switch usage {
+	case "SIGN_VERIFY":
 		fns = []string{"sign", "verify"}
-	} else if usage == "GENERATE_VERIFY_MAC" {
+	case "GENERATE_VERIFY_MAC":
 		fns = []string{"tag", "verify"}
 	}
 	switch spec {
@@ -825,27 +826,24 @@ func getString(m map[string]any, key string) string {
 	}
 }
 
+// getInt reads a size attribute. It comes from the scanned file, so a value
+// that is no plausible key size (and might not fit an int32) gives def.
 func getInt(m map[string]any, key string, def int) int {
-	if m == nil {
-		return def
-	}
-	v, ok := m[key]
-	if !ok || v == nil {
-		return def
-	}
-	switch t := v.(type) {
+	var n int
+	switch t := m[key].(type) {
 	case int:
-		return t
+		n = t
 	case int64:
-		return int(t)
+		n = int(t)
 	case float64:
-		return int(t)
+		n = int(t)
 	case string:
-		if n, err := strconv.Atoi(t); err == nil {
-			return n
-		}
+		n, _ = strconv.Atoi(t)
 	}
-	return def
+	if n <= 0 || n > 1<<20 {
+		return def
+	}
+	return n
 }
 
 func getBool(m map[string]any, key string) bool {

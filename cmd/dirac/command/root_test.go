@@ -87,7 +87,7 @@ func TestVersionCommand(t *testing.T) {
 	if verbose.ExitCode != 0 {
 		t.Fatalf("version --verbose exit = %d, stderr = %s", verbose.ExitCode, verbose.Stderr)
 	}
-	for _, want := range []string{"Application:", "Version:", "License:", "Author:", "Go:"} {
+	for _, want := range []string{"Name", "Version", "License", "Maintainer", "Compiler"} {
 		if !strings.Contains(verbose.Stdout, want) {
 			t.Errorf("verbose version missing %q:\n%s", want, verbose.Stdout)
 		}

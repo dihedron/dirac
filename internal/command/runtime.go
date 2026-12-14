@@ -121,7 +121,7 @@ func ParseByteSize(raw string) (int64, error) {
 // renames it into place so partial CBOM files are never left behind (Threat T6).
 func WriteFileAtomic(dest string, data []byte) error {
 	dir := filepath.Dir(dest)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o755); err != nil { //nolint:gosec // the output directory follows the umask
 		return fmt.Errorf("create output directory %s: %w", dir, err)
 	}
 	tmp, err := os.CreateTemp(dir, ".dirac-cbom-*.tmp")

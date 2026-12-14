@@ -8,6 +8,7 @@ import (
 	"io"
 
 	cmdrt "github.com/dihedron/dirac/internal/command"
+	"github.com/dihedron/dirac/internal/command/completion"
 	"github.com/dihedron/dirac/internal/command/plugin"
 	"github.com/dihedron/dirac/internal/command/scan"
 	"github.com/dihedron/dirac/internal/command/version"
@@ -20,6 +21,8 @@ type RootOptions struct {
 	LogLevel  string `long:"log-level" env:"DIRAC_LOG_LEVEL" default:"warn" description:"Log level (debug, info, warn, error)"`
 	LogFormat string `long:"log-format" env:"DIRAC_LOG_FORMAT" default:"text" description:"Log format (text, json)"`
 	Quiet     bool   `short:"q" long:"quiet" description:"Suppress non-error stderr output"`
+
+	Completion completion.Completion `command:"completion" description:"Print the completion script of a shell"`
 
 	Version version.Command `command:"version" description:"Display application version information"`
 	Plugin  plugin.Command  `command:"plugin" description:"Inspect and verify scanner plugins"`
@@ -36,11 +39,13 @@ func Execute(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 
 	var opts RootOptions
 	opts.Version.RT = rt
+	opts.Completion.RT = rt
 	opts.Plugin.BindRuntime(rt)
 	opts.Scan.RT = rt
 
 	parser := flags.NewParser(&opts, flags.HelpFlag|flags.PassDoubleDash)
 	parser.Name = "dirac"
+	opts.Completion.SetParser(parser)
 	parser.CommandHandler = func(cmd flags.Commander, cmdArgs []string) error {
 		logger, err := cmdrt.NewLogger(stderr, opts.LogLevel, opts.LogFormat, opts.Quiet)
 		if err != nil {
