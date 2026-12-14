@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -134,5 +136,39 @@ func TestTargetsDoNotShareContext(t *testing.T) {
 	}
 	if got := sc.seenCtx["infra/main.tf"]; len(got) != 0 {
 		t.Errorf("context of the first target came from the second: %q", got)
+	}
+}
+
+func TestGoContextHoldsOnlyFilesWithConstants(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, root, "a.go", []byte("package p\nfunc a() {}\n"))
+	writeFile(t, root, "b.go", []byte("package p\nfunc b() {}\n"))
+	writeFile(t, root, "c.go", []byte("package p\nconst bits = 2048\n"))
+	sc := goScanner()
+	sc.meta.Id = "go"
+	if _, err := engine.New(engine.Config{Scanners: []engine.ScannerClient{sc}, Logger: discardLogger()}).Run(context.Background(), []string{root}); err != nil {
+		t.Fatal(err)
+	}
+	if a, c := sc.seenCtx["a.go"], sc.seenCtx["c.go"]; !slices.Equal(a, []string{"c.go"}) || len(c) != 0 {
+		t.Errorf("context of a.go %q, of c.go %q", a, c)
+	}
+}
+
+// 1000 files of one package: the context sent with each must not grow with
+// the number of files that declare no constant.
+func BenchmarkGoFolder(b *testing.B) {
+	root := b.TempDir()
+	for i := range 1000 {
+		p := filepath.Join(root, fmt.Sprintf("f%d.go", i))
+		if err := os.WriteFile(p, []byte("package p\nfunc f() {}\n"), 0o600); err != nil {
+			b.Fatal(err)
+		}
+	}
+	sc := goScanner()
+	sc.meta.Id = "go"
+	for b.Loop() {
+		if _, err := engine.New(engine.Config{Scanners: []engine.ScannerClient{sc}, Logger: discardLogger()}).Run(context.Background(), []string{root}); err != nil {
+			b.Fatal(err)
+		}
 	}
 }

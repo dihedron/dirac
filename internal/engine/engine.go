@@ -4,6 +4,7 @@
 package engine
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -94,6 +95,8 @@ type Result struct {
 // Engine coordinates file discovery, plugin routing, and CBOM generation.
 type Engine struct {
 	cfg Config
+	// Go files known to declare no constant, by absolute path
+	noConst sync.Map
 }
 
 // New constructs a new scan Engine.
@@ -310,7 +313,7 @@ func (e *Engine) executeJob(ctx context.Context, job scanJob, dirIndex map[strin
 		return scanOutcome{err: fmt.Errorf("read %s: %w", job.file.relPath, err)}
 	}
 
-	ctxFiles := buildContextFiles(job.file, job.scanner.ID(), dirIndex)
+	ctxFiles := e.buildContextFiles(job.file, job.scanner.ID(), dirIndex)
 	allowedPaths := map[string]struct{}{job.file.relPath: {}}
 	for _, cf := range ctxFiles {
 		allowedPaths[cf.RelativePath] = struct{}{}
@@ -400,7 +403,7 @@ func matchingCandidates(relPath string, scanners []ScannerClient) []ScannerClien
 	return out
 }
 
-func buildContextFiles(target discoveredFile, scannerID string, dirIndex map[string][]discoveredFile) []*scannerv1.ContextFile {
+func (e *Engine) buildContextFiles(target discoveredFile, scannerID string, dirIndex map[string][]discoveredFile) []*scannerv1.ContextFile {
 	siblings := dirIndex[path.Dir(target.relPath)]
 	if len(siblings) <= 1 {
 		return nil
@@ -432,11 +435,20 @@ func buildContextFiles(target discoveredFile, scannerID string, dirIndex map[str
 		if sib.relPath == target.relPath || !want(sib.relPath) {
 			continue
 		}
+		// the Go scanner takes only constants from its siblings: sending the
+		// others made a folder of n files cost n² reads and parses
+		if _, skip := e.noConst.Load(sib.absPath); skip && scannerID == "go" {
+			continue
+		}
 		if used+sib.size > budget {
 			break
 		}
 		data, err := os.ReadFile(sib.absPath)
 		if err != nil {
+			continue
+		}
+		if scannerID == "go" && !bytes.Contains(data, []byte("const")) {
+			e.noConst.Store(sib.absPath, true)
 			continue
 		}
 		used += int64(len(data))

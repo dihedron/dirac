@@ -527,7 +527,7 @@ An embedded, pure-Go registry aligns scanner outputs with CycloneDX 1.7 `cryptog
    - `.yml` / `.yaml`: Ansible playbook/tasks/vars/vault vs Kubernetes/GitHub Actions/generic YAML.
    - `.py`: Ansible custom module vs ordinary Python scripts.
 3. **Optional Sibling Context:**
-   - For `go` scanner: attach sibling `.go` files in the same directory (up to a bounded budget of 2 MiB) so package-level `const` declarations resolve across files in a package.
+   - For `go` scanner: attach sibling `.go` files in the same directory that contain `const` (up to a bounded budget of 2 MiB) so package-level `const` declarations resolve across files in a package.
    - For `terraform-hcl` scanner: attach `variables.tf` / `locals.tf` / `*.auto.tfvars` in the same module directory (bounded to 1 MiB) to resolve static variable defaults.
 
 ---
