@@ -132,7 +132,7 @@ func (s *Scanner) Scan(_ context.Context, req *scannerv1.ScanRequest) (*scannerv
 			seenAddr[rc.Address] = struct{}{}
 			continue
 		}
-		attrs := sanitizeMap(rc.Change.After, rc.Change.AfterSensitive)
+		attrs := terraformcommon.SanitizeMap(rc.Change.After, rc.Change.AfterSensitive)
 		seenAddr[rc.Address] = struct{}{}
 
 		extra := map[string]string{"dirac:tf.action": action}
@@ -165,7 +165,7 @@ func walkPlannedModule(mod *planModule, relPath string, seen map[string]struct{}
 			continue
 		}
 		seen[r.Address] = struct{}{}
-		attrs := sanitizeMap(r.Values, r.SensitiveValues)
+		attrs := terraformcommon.SanitizeMap(r.Values, r.SensitiveValues)
 		assets, rels := terraformcommon.MapResource(terraformcommon.ResourceInput{
 			Type:       r.Type,
 			Address:    r.Address,
@@ -192,47 +192,5 @@ func normalizeAction(actions []string) string {
 		return "replace"
 	default:
 		return actions[0]
-	}
-}
-
-// sanitizeMap drops the attributes whose name says secret and the values that
-// the plan marks sensitive; sensitive mirrors the shape of values.
-func sanitizeMap(values map[string]any, sensitive any) map[string]any {
-	if values == nil {
-		return nil
-	}
-	if whole, ok := sensitive.(bool); ok && whole {
-		return map[string]any{}
-	}
-	marks, _ := sensitive.(map[string]any)
-	out := make(map[string]any, len(values))
-	for k, v := range values {
-		if terraformcommon.IsSensitiveAttr(k) || marks[k] == true {
-			continue
-		}
-		out[k] = sanitizeValue(v, marks[k])
-	}
-	return out
-}
-
-func sanitizeValue(v, sensitive any) any {
-	switch t := v.(type) {
-	case map[string]any:
-		return sanitizeMap(t, sensitive)
-	case []any:
-		marks, _ := sensitive.([]any)
-		out := make([]any, 0, len(t))
-		for i, item := range t {
-			var mark any
-			if i < len(marks) {
-				mark = marks[i]
-			}
-			if mark != true {
-				out = append(out, sanitizeValue(item, mark))
-			}
-		}
-		return out
-	default:
-		return v
 	}
 }

@@ -89,8 +89,9 @@ type stateV4Resource struct {
 }
 
 type stateV4Instance struct {
-	IndexKey   any            `json:"index_key"`
-	Attributes map[string]any `json:"attributes"`
+	IndexKey            any            `json:"index_key"`
+	Attributes          map[string]any `json:"attributes"`
+	SensitiveAttributes [][]pathStep   `json:"sensitive_attributes"`
 }
 
 type showStateValue struct {
@@ -107,6 +108,8 @@ type showResource struct {
 	Address string         `json:"address"`
 	Type    string         `json:"type"`
 	Values  map[string]any `json:"values"`
+	// SensitiveValues mirrors the shape of Values, with true on secrets.
+	SensitiveValues any `json:"sensitive_values"`
 }
 
 // Scan parses State v4 or `show -json` state, extracting non-secret provisioned
@@ -148,7 +151,7 @@ func (s *Scanner) Scan(_ context.Context, req *scannerv1.ScanRequest) (*scannerv
 			if inst.IndexKey != nil {
 				addr = fmt.Sprintf("%s[%v]", baseAddr, inst.IndexKey)
 			}
-			safeAttrs := stripSensitive(inst.Attributes)
+			safeAttrs := stripSensitive(dropPaths(inst.Attributes, inst.SensitiveAttributes))
 			assets, rels := terraformcommon.MapResource(terraformcommon.ResourceInput{
 				Type:       r.Type,
 				Address:    addr,
@@ -175,7 +178,7 @@ func walkShowModule(mod *showModule, relPath string, resp *scannerv1.ScanRespons
 		return
 	}
 	for _, r := range mod.Resources {
-		safeAttrs := stripSensitive(r.Values)
+		safeAttrs := stripSensitive(terraformcommon.SanitizeMap(r.Values, r.SensitiveValues))
 		assets, rels := terraformcommon.MapResource(terraformcommon.ResourceInput{
 			Type:       r.Type,
 			Address:    r.Address,

@@ -218,6 +218,22 @@ func TestScanCommandEndToEnd(t *testing.T) {
 		t.Fatalf("compact scan exit = %d, stderr = %s", compactRes.ExitCode, compactRes.Stderr)
 	}
 
+	// Unknown scanner ID in --scanners exits 2 (AUD-05).
+	typoScanner := clitest.Run(command.Execute, "scan", "--plugin-dir", pluginDir, "--scanners", "mock,typo-scanner", targetDir)
+	if typoScanner.ExitCode != 2 || !strings.Contains(typoScanner.Stderr, "typo-scanner") {
+		t.Fatalf("typo --scanners = (%d, %q), want exit 2 mentioning typo-scanner", typoScanner.ExitCode, typoScanner.Stderr)
+	}
+
+	// Corrupt checksums.sha256 exits 3 even with --allow-unverified-plugins (AUD-02).
+	corruptDir := setupPluginDir(t, false)
+	if err := os.WriteFile(filepath.Join(corruptDir, "checksums.sha256"), []byte("not-a-valid-manifest\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	corruptRes := clitest.Run(command.Execute, "scan", "--plugin-dir", corruptDir, "--allow-unverified-plugins", targetDir)
+	if corruptRes.ExitCode != 3 {
+		t.Fatalf("corrupt manifest scan exit = %d, want 3 (stderr=%s)", corruptRes.ExitCode, corruptRes.Stderr)
+	}
+
 	// Missing plugin returns runtime exit code 1.
 	missingRes := clitest.Run(command.Execute, "plugin", "info", "--plugin-dir", pluginDir, "nonexistent")
 	if missingRes.ExitCode != 1 {

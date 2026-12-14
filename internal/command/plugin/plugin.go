@@ -101,10 +101,7 @@ func (c *InfoCommand) Execute(_ []string) error {
 	}
 	defer mgr.Close()
 
-	p, ok := mgr.Get(c.Args.ID)
-	if !ok {
-		return command.WrapExit(command.ExitRuntime, fmt.Errorf("plugin %q not found", c.Args.ID))
-	}
+	p, _ := mgr.Get(c.Args.ID) // Start fails when an allowlisted ID is missing
 	meta := p.Metadata()
 	view := pluginInfoView{
 		ID:                   p.Info.ID,

@@ -22,7 +22,10 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-const maxPluginRestarts = 1
+const (
+	maxPluginRestarts    = 1
+	pluginRestartTimeout = 10 * time.Second
+)
 
 // StartOptions configures launching discovered scanner plugins.
 type StartOptions struct {
@@ -214,7 +217,7 @@ func (p *ManagedPlugin) Health(ctx context.Context) (*scannerv1.HealthResponse, 
 	}
 	resp, err := sc.Health(ctx, &scannerv1.HealthRequest{})
 	if err != nil {
-		p.handleFailure(ctx, err)
+		p.handleFailure(ctx, sc, err)
 		return nil, fmt.Errorf("plugin %s health: %w", p.Info.ID, err)
 	}
 	return resp, nil
@@ -228,7 +231,7 @@ func (p *ManagedPlugin) Match(ctx context.Context, req *scannerv1.MatchRequest) 
 	}
 	resp, err := sc.Match(ctx, req)
 	if err != nil {
-		p.handleFailure(ctx, err)
+		p.handleFailure(ctx, sc, err)
 		return nil, fmt.Errorf("plugin %s match %s: %w", p.Info.ID, req.GetRelativePath(), err)
 	}
 	return resp, nil
@@ -242,7 +245,7 @@ func (p *ManagedPlugin) Scan(ctx context.Context, req *scannerv1.ScanRequest) (*
 	}
 	resp, err := sc.Scan(ctx, req)
 	if err != nil {
-		p.handleFailure(ctx, err)
+		p.handleFailure(ctx, sc, err)
 		return nil, fmt.Errorf("plugin %s scan %s: %w", p.Info.ID, req.GetRelativePath(), err)
 	}
 	return resp, nil
@@ -268,11 +271,14 @@ func (p *ManagedPlugin) activeScanner() (pluginapi.Scanner, error) {
 	return p.scanner, nil
 }
 
-func (p *ManagedPlugin) handleFailure(ctx context.Context, callErr error) {
+// handleFailure restarts the plugin if the process behind sc, the scanner whose
+// call returned callErr, has exited.
+func (p *ManagedPlugin) handleFailure(ctx context.Context, sc pluginapi.Scanner, callErr error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
-	if p.client == nil {
+	// another caller already handled this crash
+	if p.client == nil || p.scanner != sc {
 		return
 	}
 	exited := p.client.Exited()
@@ -304,7 +310,10 @@ func (p *ManagedPlugin) handleFailure(ctx context.Context, callErr error) {
 
 	p.restarts++
 	p.logger.Warn("restarting crashed plugin", "plugin_id", p.Info.ID, "attempt", p.restarts)
-	if err := p.launch(ctx); err != nil {
+	// the failed call's deadline may be spent: the restart must not inherit it
+	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), pluginRestartTimeout)
+	defer cancel()
+	if err := p.launch(rctx); err != nil {
 		p.dead = true
 		p.logger.Error("plugin restart failed", "plugin_id", p.Info.ID, "error", err)
 	}

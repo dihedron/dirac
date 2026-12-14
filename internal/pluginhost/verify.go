@@ -21,6 +21,10 @@ const binaryPrefix = "dirac-scanner-"
 // or trust verification (mapped to CLI exit code 3).
 var ErrSecurityVerification = errors.New("plugin security verification failed")
 
+// ErrPluginNotFound is returned when one or more explicitly requested scanner
+// plugin IDs cannot be found in the configured plugin directories.
+var ErrPluginNotFound = errors.New("scanner plugin not found")
+
 // VerificationStatus reports the trust status of a discovered plugin binary.
 type VerificationStatus string
 
@@ -130,12 +134,7 @@ func Discover(opts DiscoverOptions) ([]DiscoveredPlugin, error) {
 		}
 
 		dirChecksums := globalChecksums
-		if dirChecksums == nil {
-			candidate := filepath.Join(dir, "checksums.sha256")
-			if loaded, err := ParseChecksumFile(candidate); err == nil {
-				dirChecksums = loaded
-			}
-		}
+		loadedDirManifest := dirChecksums != nil
 
 		dirIDs := make(map[string]string)
 		for _, entry := range entries {
@@ -150,6 +149,17 @@ func Discover(opts DiscoverOptions) ([]DiscoveredPlugin, error) {
 				return nil, fmt.Errorf("duplicate plugin ID %q in %s (%s and %s)", id, dir, prev, entry.Name())
 			}
 			dirIDs[id] = entry.Name()
+
+			if !loadedDirManifest {
+				loadedDirManifest = true
+				candidate := filepath.Join(dir, "checksums.sha256")
+				loaded, err := ParseChecksumFile(candidate)
+				if err == nil {
+					dirChecksums = loaded
+				} else if !errors.Is(err, os.ErrNotExist) {
+					return nil, fmt.Errorf("%w: %w", ErrSecurityVerification, err)
+				}
+			}
 
 			if len(allow) > 0 {
 				if _, wanted := allow[id]; !wanted {
@@ -206,6 +216,19 @@ func Discover(opts DiscoverOptions) ([]DiscoveredPlugin, error) {
 			}
 
 			foundByID[id] = dp
+		}
+	}
+
+	if len(allow) > 0 {
+		var missing []string
+		for id := range allow {
+			if _, ok := foundByID[id]; !ok {
+				missing = append(missing, id)
+			}
+		}
+		if len(missing) > 0 {
+			sort.Strings(missing)
+			return nil, fmt.Errorf("%w: %s", ErrPluginNotFound, strings.Join(missing, ", "))
 		}
 	}
 
