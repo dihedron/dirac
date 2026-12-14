@@ -20,6 +20,14 @@ func TestDescribeHealthAndMatch(t *testing.T) {
 	if err != nil || desc.GetId() != "terraform-hcl" {
 		t.Fatalf("Describe() = (%v, %v)", desc, err)
 	}
+	if desc.GetRequiresContentMatch() {
+		t.Fatalf("Describe().RequiresContentMatch = true, want false")
+	}
+	for _, ext := range desc.GetExtensions() {
+		if strings.EqualFold(ext, ".json") {
+			t.Fatalf("Describe().Extensions must not contain .json, got %v", desc.GetExtensions())
+		}
+	}
 	h, err := sc.Health(ctx, &scannerv1.HealthRequest{})
 	if err != nil || !h.GetHealthy() {
 		t.Fatalf("Health() = (%v, %v)", h, err)
@@ -202,6 +210,54 @@ func TestScanTFJSONAndInlinePrivateKeyRedacted(t *testing.T) {
 	})
 	if err != nil || len(badJSON.Diagnostics) == 0 {
 		t.Fatalf("expected diagnostic for broken .tf.json: resp=%+v err=%v", badJSON, err)
+	}
+}
+
+func TestScanTFJSONDepthGuardAndAutoTFVarsJSON(t *testing.T) {
+	sc := terraformhcl.New("0.1.0")
+	deep := []byte(strings.Repeat(`{"a":`, 70) + "1" + strings.Repeat("}", 70))
+
+	// Deeply nested .tf.json must be rejected with JSON_MAX_DEPTH.
+	resp, err := sc.Scan(context.Background(), &scannerv1.ScanRequest{
+		RelativePath: "deep.tf.json",
+		Content:      deep,
+	})
+	if err != nil {
+		t.Fatalf("Scan(deep.tf.json) unexpected error: %v", err)
+	}
+	if len(resp.Diagnostics) == 0 || resp.Diagnostics[0].GetCode() != "JSON_MAX_DEPTH" {
+		t.Fatalf("Scan(deep.tf.json) diagnostics = %+v, want JSON_MAX_DEPTH", resp.Diagnostics)
+	}
+
+	// *.auto.tfvars.json context file overrides variable defaults in variables.tf,
+	// while a deeply nested *.auto.tfvars.json context file is safely skipped.
+	varsTF := `variable "key_bits" { default = 2048 }`
+	mainTF := `
+resource "tls_private_key" "web" {
+  algorithm = "RSA"
+  rsa_bits  = var.key_bits
+}
+`
+	ctxResp, err := sc.Scan(context.Background(), &scannerv1.ScanRequest{
+		RelativePath: "infra/main.tf",
+		Content:      []byte(mainTF),
+		ContextFiles: []*scannerv1.ContextFile{
+			{RelativePath: "infra/variables.tf", Content: []byte(varsTF)},
+			{RelativePath: "infra/prod.auto.tfvars.json", Content: []byte(`{"key_bits": 4096}`)},
+			{RelativePath: "infra/deep.auto.tfvars.json", Content: deep},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Scan(auto.tfvars.json) error = %v", err)
+	}
+	foundRSA4096 := false
+	for _, a := range ctxResp.Assets {
+		if a.GetName() == "RSA-4096" {
+			foundRSA4096 = true
+		}
+	}
+	if !foundRSA4096 {
+		t.Fatalf("expected RSA-4096 resolved from prod.auto.tfvars.json, got %+v", ctxResp.Assets)
 	}
 }
 

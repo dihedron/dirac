@@ -162,21 +162,38 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 		if isLikelyBinary(header) {
 			continue
 		}
-		// the keys that identify a Terraform plan or state can come after any
-		// amount of other JSON, so those files are matched on all their content
-		sample := header
-		if name := strings.ToLower(path.Base(f.relPath)); path.Ext(name) == ".json" || strings.Contains(name, ".tfstate") {
-			if sample, err = os.ReadFile(f.absPath); err != nil {
-				e.cfg.Logger.Error("read file to match", "path", f.relPath, "error", err)
-				fail(f, fmt.Errorf("read %s: %w", f.relPath, err))
-				continue
-			}
-		}
+		// Filter candidates by plugin-declared max size and determine whether
+		// any candidate needs content matching before reading full files.
+		var eligible []ScannerClient
+		needsContentMatch := false
 		for _, sc := range candidates {
 			meta := sc.Metadata()
 			if meta != nil && meta.GetMaxFileSizeBytes() > 0 && uint64(f.size) > meta.GetMaxFileSizeBytes() {
 				continue
 			}
+			eligible = append(eligible, sc)
+			if meta != nil && meta.GetRequiresContentMatch() {
+				needsContentMatch = true
+			}
+		}
+		if len(eligible) == 0 {
+			continue
+		}
+
+		// the keys that identify a Terraform plan or state can come after any
+		// amount of other JSON, so those files are matched on all their content
+		sample := header
+		if needsContentMatch {
+			if name := strings.ToLower(path.Base(f.relPath)); path.Ext(name) == ".json" || strings.Contains(name, ".tfstate") {
+				if sample, err = os.ReadFile(f.absPath); err != nil {
+					e.cfg.Logger.Error("read file to match", "path", f.relPath, "error", err)
+					fail(f, fmt.Errorf("read %s: %w", f.relPath, err))
+					continue
+				}
+			}
+		}
+		for _, sc := range eligible {
+			meta := sc.Metadata()
 			if meta != nil && meta.GetRequiresContentMatch() {
 				mctx, cancel := context.WithTimeout(ctx, e.cfg.FileTimeout)
 				mresp, err := sc.Match(mctx, &scannerv1.MatchRequest{
@@ -350,6 +367,8 @@ func (e *Engine) executeJob(ctx context.Context, job scanJob, dirIndex map[strin
 func matchingCandidates(relPath string, scanners []ScannerClient) []ScannerClient {
 	ext := strings.ToLower(path.Ext(relPath))
 	base := path.Base(relPath)
+	// globs ignore case, like extensions: Main.TF.JSON is still Terraform
+	lowerBase, lowerPath := strings.ToLower(base), strings.ToLower(relPath)
 	var out []ScannerClient
 	for _, sc := range scanners {
 		meta := sc.Metadata()
@@ -365,11 +384,12 @@ func matchingCandidates(relPath string, scanners []ScannerClient) []ScannerClien
 		}
 		if !matched {
 			for _, g := range meta.GetFilenameGlobs() {
-				if ok, _ := path.Match(g, base); ok {
+				g = strings.ToLower(g)
+				if ok, _ := path.Match(g, lowerBase); ok {
 					matched = true
 					break
 				}
-				if ok, _ := path.Match(g, relPath); ok {
+				if ok, _ := path.Match(g, lowerPath); ok {
 					matched = true
 					break
 				}

@@ -522,14 +522,14 @@ An embedded, pure-Go registry aligns scanner outputs with CycloneDX 1.7 `cryptog
 
 ### 7.2 Two-Stage Routing
 
-1. **Extension / Glob Pre-filter:** Match candidate files against each plugin's `DescribeResponse.extensions` and `filename_globs`.
+1. **Extension / Glob Pre-filter:** Match candidate files against each plugin's `DescribeResponse.extensions` and `filename_globs`, ignoring case.
 2. **Content Disambiguation:** For any candidate plugin with `requires_content_match == true`, call `Match(relative_path, header_sample)` to distinguish overlapping formats:
-   - `.json`: Terraform Plan vs Terraform State vs `.tf.json` vs unrelated JSON.
+   - `.json`: Terraform Plan vs Terraform State vs unrelated JSON (`*.tf.json` is routed by filename glob, without `Match`).
    - `.yml` / `.yaml`: Ansible playbook/tasks/vars/vault vs Kubernetes/GitHub Actions/generic YAML.
    - `.py`: Ansible custom module vs ordinary Python scripts.
 3. **Optional Sibling Context:**
    - For `go` scanner: attach sibling `.go` files in the same directory that contain `const` (up to a bounded budget of 2 MiB) so package-level `const` declarations resolve across files in a package.
-   - For `terraform-hcl` scanner: attach `variables.tf` / `locals.tf` / `*.auto.tfvars` in the same module directory (bounded to 1 MiB) to resolve static variable defaults.
+   - For `terraform-hcl` scanner: attach `variables.tf` / `locals.tf` / `*.auto.tfvars` / `*.auto.tfvars.json` in the same module directory (bounded to 1 MiB) to resolve static variable defaults.
 
 ---
 
@@ -539,7 +539,7 @@ All five scanners are written in pure Go (`CGO_ENABLED=0`) and ship as separate 
 
 ### 8.1 Terraform / OpenTofu HCL (`dirac-scanner-terraform-hcl`)
 
-- **Matches:** `*.tf`, `*.tf.json`, `*.tfvars`, `*.tfvars.json` (`requires_content_match: false` for `.tf`/`.tfvars`; `true` for `.tf.json`).
+- **Matches:** `*.tf`, `*.tf.json`, `*.tfvars`, `*.tfvars.json` (`extensions: [".tf", ".tfvars"]`, `filename_globs: ["*.tf", "*.tfvars", "*.tf.json", "*.tfvars.json"]`, `requires_content_match: false`).
 - **Parser:** `github.com/hashicorp/hcl/v2` (`hclsyntax` and `hcl/json`) — pure Go, preserves exact source ranges (line/column/byte offset).
 - **Cryptographic Asset Rules:**
   - **`tls` provider:**

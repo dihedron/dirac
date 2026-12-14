@@ -17,6 +17,8 @@ import (
 	"github.com/zclconf/go-cty/cty"
 )
 
+const maxJSONDepth = 64
+
 // Scanner implements pluginapi.Scanner for Terraform HCL files.
 type Scanner struct {
 	version string
@@ -37,9 +39,9 @@ func (s *Scanner) Describe(_ context.Context, _ *scannerv1.DescribeRequest) (*sc
 		Name:                 "dirac-scanner-terraform-hcl",
 		Version:              s.version,
 		Description:          "Scans Terraform and OpenTofu HCL (.tf, .tf.json, .tfvars) files for cryptographic assets",
-		Extensions:           []string{".tf", ".tfvars", ".json"},
+		Extensions:           []string{".tf", ".tfvars"},
 		FilenameGlobs:        []string{"*.tf", "*.tfvars", "*.tf.json", "*.tfvars.json"},
-		RequiresContentMatch: true,
+		RequiresContentMatch: false,
 		Capabilities:         []string{"hcl-ast", "var-default-resolution", "inline-pem"},
 	}, nil
 }
@@ -219,6 +221,25 @@ func buildEvalContext(parser *hclparse.Parser, mainFile *hcl.File, ctxFiles []*s
 
 	collect := func(path string, src []byte) {
 		lower := strings.ToLower(path)
+		if strings.HasSuffix(lower, ".tfvars.json") {
+			if err := terraformcommon.CheckJSONDepth(src, maxJSONDepth); err != nil {
+				return
+			}
+			f, diags := parser.ParseJSON(src, path)
+			if diags.HasErrors() || f == nil {
+				return
+			}
+			attrs, attrDiags := f.Body.JustAttributes()
+			if attrDiags.HasErrors() {
+				return
+			}
+			for k, attr := range attrs {
+				if v, diags := attr.Expr.Value(nil); !diags.HasErrors() && v.IsKnown() && !v.IsNull() {
+					vars[k] = v
+				}
+			}
+			return
+		}
 		if strings.HasSuffix(lower, ".tfvars") {
 			f, diags := parser.ParseHCL(src, path)
 			if diags.HasErrors() || f == nil {
@@ -310,6 +331,15 @@ func ctyToGo(v cty.Value) any {
 
 func scanTFJSON(relPath string, content []byte) *scannerv1.ScanResponse {
 	resp := &scannerv1.ScanResponse{}
+	if err := terraformcommon.CheckJSONDepth(content, maxJSONDepth); err != nil {
+		resp.Diagnostics = append(resp.Diagnostics, &scannerv1.Diagnostic{
+			Severity: scannerv1.Severity_SEVERITY_ERROR,
+			Code:     "JSON_MAX_DEPTH",
+			Message:  err.Error(),
+			Location: relPath,
+		})
+		return resp
+	}
 	var root map[string]any
 	if err := json.Unmarshal(content, &root); err != nil {
 		resp.Diagnostics = append(resp.Diagnostics, &scannerv1.Diagnostic{

@@ -118,6 +118,71 @@ func TestJSONMatchSeesTheWholeFile(t *testing.T) {
 	}
 }
 
+func TestGlobRoutingIgnoresCaseAndSkipsOtherJSON(t *testing.T) {
+	root := t.TempDir()
+	planBody := []byte(`{"format_version":"1.2","planned_values":{}}`)
+	writeFile(t, root, "plan.json", planBody)
+	writeFile(t, root, "Main.TF.JSON", []byte(`{"resource":{}}`))
+	writeFile(t, root, "package-lock.json", []byte(`{"lockfileVersion":3}`))
+
+	hclMatchCalls := 0
+	hcl := &fakeScanner{
+		meta: &scannerv1.DescribeResponse{
+			Id:                   "terraform-hcl",
+			Name:                 "dirac-scanner-terraform-hcl",
+			Extensions:           []string{".tf", ".tfvars"},
+			FilenameGlobs:        []string{"*.tf", "*.tfvars", "*.tf.json", "*.tfvars.json"},
+			RequiresContentMatch: false,
+		},
+		matchFn: func(_ *scannerv1.MatchRequest) (*scannerv1.MatchResponse, error) {
+			hclMatchCalls++
+			return &scannerv1.MatchResponse{Matched: true}, nil
+		},
+	}
+
+	var scannedPlan []byte
+	plan := &fakeScanner{
+		meta: &scannerv1.DescribeResponse{
+			Id:                   "terraform-plan",
+			Name:                 "dirac-scanner-terraform-plan",
+			Extensions:           []string{".json"},
+			RequiresContentMatch: true,
+		},
+		matchFn: func(req *scannerv1.MatchRequest) (*scannerv1.MatchResponse, error) {
+			matched := bytes.Contains(req.GetHeaderSample(), []byte(`"planned_values"`))
+			return &scannerv1.MatchResponse{Matched: matched}, nil
+		},
+		scanFn: func(req *scannerv1.ScanRequest) (*scannerv1.ScanResponse, error) {
+			scannedPlan = append([]byte(nil), req.GetContent()...)
+			return &scannerv1.ScanResponse{}, nil
+		},
+	}
+
+	res, err := engine.New(engine.Config{
+		Scanners:    []engine.ScannerClient{hcl, plan},
+		FailOnError: true,
+		Logger:      discardLogger(),
+	}).Run(context.Background(), []string{root})
+	if err != nil {
+		t.Fatalf("Run() error = %v", err)
+	}
+	if hclMatchCalls != 0 {
+		t.Fatalf("hcl Match called %d times, want 0", hclMatchCalls)
+	}
+	if !slices.Equal(hcl.seenPaths, []string{"Main.TF.JSON"}) {
+		t.Fatalf("hcl.seenPaths = %v, want [Main.TF.JSON]", hcl.seenPaths)
+	}
+	if !slices.Equal(plan.seenPaths, []string{"plan.json"}) {
+		t.Fatalf("plan.seenPaths = %v, want [plan.json]", plan.seenPaths)
+	}
+	if !bytes.Equal(scannedPlan, planBody) {
+		t.Fatalf("scanned plan bytes = %q, want %q", scannedPlan, planBody)
+	}
+	if res.FilesScanned != 2 {
+		t.Fatalf("FilesScanned = %d, want 2", res.FilesScanned)
+	}
+}
+
 func TestTargetsDoNotShareContext(t *testing.T) {
 	// two projects of the same name, and a third one
 	root := t.TempDir()
