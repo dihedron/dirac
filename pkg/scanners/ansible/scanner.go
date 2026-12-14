@@ -140,7 +140,7 @@ func scanYAML(relPath string, content []byte) *scannerv1.ScanResponse {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(content, &doc); err != nil {
 		resp.Diagnostics = append(resp.Diagnostics, &scannerv1.Diagnostic{
-			Severity: scannerv1.Severity_SEVERITY_WARNING,
+			Severity: scannerv1.Severity_SEVERITY_ERROR,
 			Code:     "YAML_PARSE_ERROR",
 			Message:  err.Error(),
 			Location: relPath,
@@ -152,7 +152,7 @@ func scanYAML(relPath string, content []byte) *scannerv1.ScanResponse {
 	aliasCount := countAliases(&doc)
 	if aliasCount > maxYAMLAliasNodes {
 		resp.Diagnostics = append(resp.Diagnostics, &scannerv1.Diagnostic{
-			Severity: scannerv1.Severity_SEVERITY_WARNING,
+			Severity: scannerv1.Severity_SEVERITY_ERROR,
 			Code:     "YAML_ALIAS_LIMIT",
 			Message:  fmt.Sprintf("YAML alias count %d exceeds limit %d", aliasCount, maxYAMLAliasNodes),
 			Location: relPath,
@@ -328,7 +328,7 @@ func addOpenSSLPrivateKey(params map[string]any, occ []*scannerv1.Occurrence, _ 
 	switch kt {
 	case "ECC", "ECDSA":
 		curve := normalizeCurveLabel(strOr(params, "curve", "secp256r1"))
-		bits = curveBits(curve)
+		bits = terraformcommon.CurveBitSize(curve)
 		algAsset = makeAlg(algID, "ECDSA-"+curve, "signature", "ECDSA", strconv.Itoa(int(bits)), curve, "", occ)
 	case "ED25519":
 		bits = 256
@@ -645,19 +645,6 @@ func normalizeCurveLabel(raw string) string {
 		return "secp256k1"
 	default:
 		return "P-256"
-	}
-}
-
-func curveBits(curve string) int32 {
-	switch curve {
-	case "P-224":
-		return 224
-	case "P-384":
-		return 384
-	case "P-521":
-		return 521
-	default:
-		return 256
 	}
 }
 

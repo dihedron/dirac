@@ -15,33 +15,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dihedron/dirac/internal/redaction"
 	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
 	"golang.org/x/crypto/ssh"
 )
 
-var sensitiveSubstrings = []string{
-	"private_key",
-	"privatekey",
-	"secret",
-	"password",
-	"passphrase",
-	"token",
-	"pkcs12",
-	"pfx",
-	"key_material",
-}
-
 // IsSensitiveAttr reports whether a Terraform attribute name holds sensitive
 // secret or private key material that must never be copied into CBOM outputs.
-func IsSensitiveAttr(name string) bool {
-	lower := strings.ToLower(name)
-	for _, sub := range sensitiveSubstrings {
-		if strings.Contains(lower, sub) {
-			return true
-		}
-	}
-	return false
-}
+func IsSensitiveAttr(name string) bool { return redaction.IsSensitiveKey(name) }
 
 // ParseX509PEM decodes one or more public X.509 certificates from PEM text and
 // returns certificate, signature algorithm, public key algorithm, and key material assets.

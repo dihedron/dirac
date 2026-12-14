@@ -176,20 +176,20 @@
 
 ## Milestone 4 — E2E Verification, Performance, Chaos Lab, Docs & v0.1.0 Release
 
-- [ ] **4.1 Full End-to-End Integration Suite (`internal/integration/`):**
+- [x] **4.1 Full End-to-End Integration Suite (`internal/integration/`):**
   - Build `dirac` and all 5 `dirac-scanner-*` binaries (`CGO_ENABLED=0`) into a temp workspace with `checksums.sha256`.
   - Run `dirac plugin verify`, `dirac plugin list`, `dirac plugin info`, and `dirac scan` across a mixed repository containing Terraform HCL, Plan JSON, State JSON, Ansible playbooks/modules, and Go sources.
   - Validate output CBOM against CycloneDX 1.7 JSON Schema (`bom-1.7.schema.json` + `cryptography-defs.schema.json`).
   - Verify `--deterministic` byte-for-byte reproducibility and all T1–T6 security tests end-to-end.
-- [ ] **4.2 Fuzzing & Benchmarks:**
+- [x] **4.2 Fuzzing & Benchmarks:**
   - Execute all 6 `Fuzz*` targets (`-fuzztime=30s`) with zero panics or failures.
   - Add `testing.B` benchmarks: direct scanner throughput vs `go-plugin` gRPC throughput, and CBOM builder latency at 1k / 10k / 50k findings.
-- [ ] **4.3 Overnight Lab & Chaos Plan (`.specs/dirac-lab-plan.md`):**
+- [x] **4.3 Overnight Lab & Chaos Plan (`.specs/dirac-lab-plan.md`):**
   - Write the unattended overnight test plan (~4–6 hours): large multi-repo OSS corpus (~100k+ files), random plugin `SIGKILL` chaos injection, malformed/oversized file stress tests, memory/goroutine/PID leak checks. Propose to user for overnight execution before release (never run during working day).
-- [ ] **4.4 Single Manual (Markdown -> PDF):**
+- [x] **4.4 Single Manual (Markdown -> PDF):**
   - Author single Markdown manual in `docs/` covering setup, CLI operation, plugin authoring (`scanner.proto`, handshake, checksums), architecture & threat model, and `pkg/pluginapi` Go SDK.
   - Configure PDF generation in `Makefile` using `aldvs` with landscape orientation for wide architecture diagrams and scanner rule tables.
-- [ ] **4.5 Spec Compliance Audit & Release Prep:**
+- [x] **4.5 Spec Compliance Audit & Release Prep:**
   - Audit implementation item-by-item against `.specs/dirac-spec.md`.
   - Verify `CGO_ENABLED=0 go test -race ./...`, >= 80% statement coverage per package, `govulncheck ./...`, `gitleaks detect`, `trufflehog`, `NOTICE.md`, and `licenses/`.
   - Tag and release `v0.1.0` with `dirac`, all 5 `dirac-scanner-*` binaries, `checksums.sha256`, and the PDF Manual attached.

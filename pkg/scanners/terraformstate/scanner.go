@@ -118,7 +118,7 @@ func (s *Scanner) Scan(_ context.Context, req *scannerv1.ScanRequest) (*scannerv
 
 	if err := terraformcommon.CheckJSONDepth(content, maxJSONDepth); err != nil {
 		resp.Diagnostics = append(resp.Diagnostics, &scannerv1.Diagnostic{
-			Severity: scannerv1.Severity_SEVERITY_WARNING,
+			Severity: scannerv1.Severity_SEVERITY_ERROR,
 			Code:     "JSON_MAX_DEPTH",
 			Message:  err.Error(),
 			Location: relPath,
@@ -129,7 +129,7 @@ func (s *Scanner) Scan(_ context.Context, req *scannerv1.ScanRequest) (*scannerv
 	var doc stateEnvelope
 	if err := json.Unmarshal(content, &doc); err != nil {
 		resp.Diagnostics = append(resp.Diagnostics, &scannerv1.Diagnostic{
-			Severity: scannerv1.Severity_SEVERITY_WARNING,
+			Severity: scannerv1.Severity_SEVERITY_ERROR,
 			Code:     "STATE_PARSE_ERROR",
 			Message:  err.Error(),
 			Location: relPath,

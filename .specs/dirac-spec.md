@@ -112,7 +112,7 @@ flowchart LR
 1. CLI parses arguments via `github.com/jessevdk/go-flags`, initializes `log/slog`, and builds a root `context.Context` with cancellation (`SIGINT`/`SIGTERM`) and optional global timeout.
 2. `pluginhost` discovers plugin binaries matching `dirac-scanner-*` in configured plugin directories, validates filesystem permissions and SHA-256 checksums, starts each selected plugin once via `hashicorp/go-plugin` (`AutoMTLS`), and calls `Describe()`.
 3. `engine` walks target paths safely (skipping binary files, `.git`, excluded globs, oversized files, and symlink escapes).
-4. For each candidate file, `engine` routes by `Describe()` extensions/globs and—when extensions are ambiguous (`.json`, `.yml`, `.yaml`, `.py`)—calls `Match()` with the file path and an 8 KiB prefix.
+4. For each candidate file, `engine` routes by `Describe()` extensions/globs and—when extensions are ambiguous (`.json`, `.yml`, `.yaml`, `.py`)—calls `Match()` with the file path and the whole file for `.json` and Terraform state, otherwise an 8 KiB prefix.
 5. Matched files are dispatched concurrently to the relevant plugin(s) via `Scan()`.
 6. Returned findings pass through `internal/redaction` (defense-in-depth scrubbing), then into `internal/cbom` for normalization against the CycloneDX 1.7 cryptography registry, deduplication, deterministic sorting, and JSON serialization.
 7. Output is written atomically to `--output` (or stdout if `-`). All plugin subprocesses are cleanly terminated on exit.
@@ -180,7 +180,7 @@ Follows the `<object> <verb>` convention:
 | Code | Meaning |
 | --- | --- |
 | `0` | Success (CBOM emitted; partial file warnings allowed unless `--fail-on-error`) |
-| `1` | Runtime or scan error (I/O failure, parse error with `--fail-on-error`, plugin crash) |
+| `1` | Runtime or scan error (I/O failure, parse error with `--fail-on-error`, plugin crash, or a scan cancelled or timed out, which writes no CBOM) |
 | `2` | Invalid CLI usage, bad flags, or invalid configuration |
 | `3` | Security / plugin verification failure (checksum mismatch, unsafe permissions, handshake error) |
 
@@ -270,7 +270,7 @@ message DescribeResponse {
 
 message MatchRequest {
   string relative_path = 1;              // Forward-slash relative path from scan root
-  bytes header_sample = 2;               // Up to 8 KiB prefix of file contents
+  bytes header_sample = 2;               // Up to 8 KiB prefix; the whole file for JSON and Terraform state
   uint64 total_size_bytes = 3;
 }
 
@@ -513,7 +513,8 @@ An embedded, pure-Go registry aligns scanner outputs with CycloneDX 1.7 `cryptog
 ### 7.1 Safe Directory Walk
 
 - Walk targets in deterministic lexicographical order.
-- Skip `.git/` unconditionally; honor `.gitignore` unless `--no-gitignore` is set; apply `--exclude` globs.
+- With more than one target, every location starts with the target directory's name (`-2`, `-3`... for repeats), so targets never share sibling context.
+- Skip `.git/` unconditionally; honor the target's `.gitignore` (including `!` and leading `/`; not those of subdirectories) unless `--no-gitignore` is set; apply `--exclude` globs.
 - Skip files exceeding `--max-file-size` (record an `info` diagnostic, never OOM).
 - Skip binary files by inspecting the first 8 KiB for NUL (`0x00`) bytes or invalid UTF-8 sequences.
 - Symlinks: ignored by default; when `--follow-symlinks` is enabled, resolve `filepath.EvalSymlinks` and reject any target outside the scan root or forming a cycle.
@@ -526,7 +527,7 @@ An embedded, pure-Go registry aligns scanner outputs with CycloneDX 1.7 `cryptog
    - `.yml` / `.yaml`: Ansible playbook/tasks/vars/vault vs Kubernetes/GitHub Actions/generic YAML.
    - `.py`: Ansible custom module vs ordinary Python scripts.
 3. **Optional Sibling Context:**
-   - For `go` scanner: attach sibling `.go` files in the same directory (up to a bounded budget of 2 MiB) so package-level `const` declarations resolve across files in a package.
+   - For `go` scanner: attach sibling `.go` files in the same directory that contain `const` (up to a bounded budget of 2 MiB) so package-level `const` declarations resolve across files in a package.
    - For `terraform-hcl` scanner: attach `variables.tf` / `locals.tf` / `*.auto.tfvars` in the same module directory (bounded to 1 MiB) to resolve static variable defaults.
 
 ---
@@ -580,7 +581,7 @@ All five scanners are written in pure Go (`CGO_ENABLED=0`) and ship as separate 
   - Reuses `pkg/scanners/terraformcommon` resource mappers against `resources[].instances[].attributes` (v4) or `values.root_module` (`show -json`).
   - **Provisioned X.509 Certificates:** Decodes non-secret certificate PEM fields (e.g. `cert_pem`, `certificate_body`, `certificate_chain`) using stdlib `encoding/pem` and `crypto/x509` to extract exact `subjectName`, `issuerName`, `notValidBefore`, `notValidAfter`, `sha256_fingerprint`, signature algorithm, and embedded public key algorithm/size/curve.
   - **Provisioned SSH Public Keys:** Parses `public_key_openssh` / `public_key` with `golang.org/x/crypto/ssh` to extract exact key type (`ssh-rsa`, `ssh-ed25519`, `ecdsa-sha2-nistp256`), bit length/curve, and SHA-256 fingerprint.
-  - **Strict Private Material Exclusion:** Attributes named `*private_key*`, `*secret*`, `*password*`, `*passphrase*`, `*token*`, `*pkcs12*`, `*pfx*`, `key_material`, or containing PEM private key headers are **never** copied into `CryptoAsset`, `Occurrence`, or `Diagnostic`. When a `tls_private_key` or similar resource is present in state, Dirac records the `related-crypto-material` (`type: "private-key"`, `state: "active"`, `format: "PEM"`, `size`, `algorithm_local_id`) using only non-secret attributes and key metadata.
+  - **Strict Private Material Exclusion:** Attributes named `*private_key*`, `*secret*`, `*password*`, `*passphrase*`, `*token*`, `*pkcs12*`, `*pfx*`, `key_material`, `vault_ciphertext`, or containing PEM private key headers are **never** copied into `CryptoAsset`, `Occurrence`, or `Diagnostic`. When a `tls_private_key` or similar resource is present in state, Dirac records the `related-crypto-material` (`type: "private-key"`, `state: "active"`, `format: "PEM"`, `size`, `algorithm_local_id`) using only non-secret attributes and key metadata.
 
 ### 8.4 Ansible Playbooks and Modules (`dirac-scanner-ansible`)
 

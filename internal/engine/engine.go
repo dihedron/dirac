@@ -4,6 +4,7 @@
 package engine
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -35,33 +36,12 @@ type ScannerClient interface {
 	Scan(ctx context.Context, req *scannerv1.ScanRequest) (*scannerv1.ScanResponse, error)
 }
 
-// ManagedPluginAdapter adapts a *pluginhost.ManagedPlugin to ScannerClient.
-type ManagedPluginAdapter struct {
-	Plugin *pluginhost.ManagedPlugin
-}
-
-// ID returns the plugin's canonical ID.
-func (a ManagedPluginAdapter) ID() string { return a.Plugin.Info.ID }
-
-// Metadata returns the plugin's DescribeResponse.
-func (a ManagedPluginAdapter) Metadata() *scannerv1.DescribeResponse { return a.Plugin.Metadata() }
-
-// Match delegates to the managed plugin's Match RPC.
-func (a ManagedPluginAdapter) Match(ctx context.Context, req *scannerv1.MatchRequest) (*scannerv1.MatchResponse, error) {
-	return a.Plugin.Match(ctx, req)
-}
-
-// Scan delegates to the managed plugin's Scan RPC.
-func (a ManagedPluginAdapter) Scan(ctx context.Context, req *scannerv1.ScanRequest) (*scannerv1.ScanResponse, error) {
-	return a.Plugin.Scan(ctx, req)
-}
-
-// WrapManager adapts all running plugins in a pluginhost.Manager to ScannerClients.
+// WrapManager returns the running plugins of a pluginhost.Manager as ScannerClients.
 func WrapManager(mgr *pluginhost.Manager) []ScannerClient {
 	all := mgr.All()
 	out := make([]ScannerClient, 0, len(all))
 	for _, p := range all {
-		out = append(out, ManagedPluginAdapter{Plugin: p})
+		out = append(out, p)
 	}
 	return out
 }
@@ -94,6 +74,8 @@ type Result struct {
 // Engine coordinates file discovery, plugin routing, and CBOM generation.
 type Engine struct {
 	cfg Config
+	// Go files known to declare no constant, by absolute path
+	noConst sync.Map
 }
 
 // New constructs a new scan Engine.
@@ -154,6 +136,15 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 
 	// Route candidate files across scanners (two-stage: extension/glob then Match).
 	var jobs []scanJob
+	// files that could not be matched, read, parsed or scanned
+	errored := make(map[string]struct{})
+	var firstErr error
+	fail := func(f discoveredFile, err error) {
+		errored[f.absPath] = struct{}{}
+		if firstErr == nil {
+			firstErr = err
+		}
+	}
 	for _, f := range files {
 		if err := ctx.Err(); err != nil {
 			return nil, fmt.Errorf("scan cancelled during routing: %w", err)
@@ -164,11 +155,22 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 		}
 		header, err := readHeaderSample(f.absPath)
 		if err != nil {
-			e.cfg.Logger.Warn("failed to read file header", "path", f.relPath, "error", err)
+			e.cfg.Logger.Error("read file header", "path", f.relPath, "error", err)
+			fail(f, fmt.Errorf("read %s: %w", f.relPath, err))
 			continue
 		}
 		if isLikelyBinary(header) {
 			continue
+		}
+		// the keys that identify a Terraform plan or state can come after any
+		// amount of other JSON, so those files are matched on all their content
+		sample := header
+		if name := strings.ToLower(path.Base(f.relPath)); path.Ext(name) == ".json" || strings.Contains(name, ".tfstate") {
+			if sample, err = os.ReadFile(f.absPath); err != nil {
+				e.cfg.Logger.Error("read file to match", "path", f.relPath, "error", err)
+				fail(f, fmt.Errorf("read %s: %w", f.relPath, err))
+				continue
+			}
 		}
 		for _, sc := range candidates {
 			meta := sc.Metadata()
@@ -179,12 +181,13 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 				mctx, cancel := context.WithTimeout(ctx, e.cfg.FileTimeout)
 				mresp, err := sc.Match(mctx, &scannerv1.MatchRequest{
 					RelativePath:   f.relPath,
-					HeaderSample:   header,
+					HeaderSample:   sample,
 					TotalSizeBytes: uint64(f.size),
 				})
 				cancel()
 				if err != nil {
-					e.cfg.Logger.Warn("plugin match error", "plugin_id", sc.ID(), "path", f.relPath, "error", err)
+					e.cfg.Logger.Error("plugin match error", "plugin_id", sc.ID(), "path", f.relPath, "error", err)
+					fail(f, fmt.Errorf("match %s: %w", f.relPath, err))
 					continue
 				}
 				if !mresp.GetMatched() {
@@ -195,84 +198,73 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 		}
 	}
 
-	// Execute scan jobs concurrently with a bounded worker pool.
-	jobCh := make(chan scanJob)
-	outcomeCh := make(chan scanOutcome, len(jobs))
+	// Execute scan jobs concurrently with a bounded worker pool. Each outcome
+	// goes to its job's slot, so the merge order does not depend on which
+	// plugin call finishes first.
+	jobCh := make(chan int)
+	outcomes := make([]scanOutcome, len(jobs))
 
 	var wg sync.WaitGroup
-	workers := e.cfg.Concurrency
-	if len(jobs) < workers {
-		workers = len(jobs)
-	}
-	if workers < 1 {
-		workers = 1
-	}
-
-	for i := 0; i < workers; i++ {
+	for range min(e.cfg.Concurrency, len(jobs)) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for job := range jobCh {
-				outcomeCh <- e.executeJob(ctx, job, dirIndex)
+			for i := range jobCh {
+				outcomes[i] = e.executeJob(ctx, jobs[i], dirIndex)
 			}
 		}()
 	}
 
-	go func() {
-		defer close(jobCh)
-		for _, j := range jobs {
-			select {
-			case <-ctx.Done():
-				return
-			case jobCh <- j:
-			}
+feed:
+	for i := range jobs {
+		select {
+		case <-ctx.Done():
+			break feed
+		case jobCh <- i:
 		}
-	}()
-
+	}
+	close(jobCh)
 	wg.Wait()
-	close(outcomeCh)
 
-	scannedFiles := make(map[string]struct{})
+	// a cancelled or timed out scan has files it never looked at: a CBOM of
+	// the rest would pass for a complete inventory
+	if err := ctx.Err(); err != nil {
+		return nil, fmt.Errorf("scan incomplete: %w", err)
+	}
+
+	scanned := make(map[string]struct{})
 	var (
-		results      []cbom.ScannerResult
-		allDiags     []*scannerv1.Diagnostic
-		filesErrored int
-		firstErr     error
+		results  []cbom.ScannerResult
+		allDiags []*scannerv1.Diagnostic
 	)
-
-	for out := range outcomeCh {
+	for i, out := range outcomes {
+		f := jobs[i].file
+		scanned[f.absPath] = struct{}{}
 		if out.err != nil {
-			filesErrored++
-			if firstErr == nil {
-				firstErr = out.err
-			}
+			fail(f, out.err)
 			continue
 		}
-		for _, a := range out.result.Response.GetAssets() {
-			for _, occ := range a.GetOccurrences() {
-				if occ.GetLocation() != "" {
-					scannedFiles[occ.GetLocation()] = struct{}{}
-				}
-			}
-		}
 		results = append(results, out.result)
+		for _, d := range out.diagnostics {
+			level := slog.LevelWarn
+			if d.GetSeverity() == scannerv1.Severity_SEVERITY_ERROR {
+				level = slog.LevelError
+				fail(f, fmt.Errorf("%s: %s: %s", f.relPath, d.GetCode(), d.GetMessage()))
+			}
+			e.cfg.Logger.Log(ctx, level, d.GetMessage(), "plugin_id", jobs[i].scanner.ID(), "path", f.relPath, "code", d.GetCode(), "line", d.GetLine())
+		}
 		allDiags = append(allDiags, out.diagnostics...)
 	}
 
-	if e.cfg.FailOnError && filesErrored > 0 {
-		return nil, fmt.Errorf("scan failed on %d file(s): %w", filesErrored, firstErr)
-	}
-
-	totalScanned := len(files)
-	if len(scannedFiles) > totalScanned {
-		totalScanned = len(scannedFiles)
+	if e.cfg.FailOnError && len(errored) > 0 {
+		return nil, fmt.Errorf("scan failed on %d file(s): %w", len(errored), firstErr)
 	}
 
 	builder := cbom.NewBuilder(cbom.Options{
 		TargetName:    targetName,
 		DiracVersion:  e.cfg.DiracVersion,
-		FilesScanned:  totalScanned,
-		FilesErrored:  filesErrored,
+		FilesScanned:  len(scanned),
+		FilesErrored:  len(errored),
 		Deterministic: e.cfg.Deterministic,
 		Pretty:        e.cfg.Pretty,
 	})
@@ -287,8 +279,8 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 
 	return &Result{
 		CBOM:         raw,
-		FilesScanned: totalScanned,
-		FilesErrored: filesErrored,
+		FilesScanned: len(scanned),
+		FilesErrored: len(errored),
 		Diagnostics:  allDiags,
 	}, nil
 }
@@ -300,7 +292,7 @@ func (e *Engine) executeJob(ctx context.Context, job scanJob, dirIndex map[strin
 		return scanOutcome{err: fmt.Errorf("read %s: %w", job.file.relPath, err)}
 	}
 
-	ctxFiles := buildContextFiles(job.file, job.scanner.ID(), dirIndex)
+	ctxFiles := e.buildContextFiles(job.file, job.scanner.ID(), dirIndex)
 	allowedPaths := map[string]struct{}{job.file.relPath: {}}
 	for _, cf := range ctxFiles {
 		allowedPaths[cf.RelativePath] = struct{}{}
@@ -390,7 +382,7 @@ func matchingCandidates(relPath string, scanners []ScannerClient) []ScannerClien
 	return out
 }
 
-func buildContextFiles(target discoveredFile, scannerID string, dirIndex map[string][]discoveredFile) []*scannerv1.ContextFile {
+func (e *Engine) buildContextFiles(target discoveredFile, scannerID string, dirIndex map[string][]discoveredFile) []*scannerv1.ContextFile {
 	siblings := dirIndex[path.Dir(target.relPath)]
 	if len(siblings) <= 1 {
 		return nil
@@ -422,11 +414,20 @@ func buildContextFiles(target discoveredFile, scannerID string, dirIndex map[str
 		if sib.relPath == target.relPath || !want(sib.relPath) {
 			continue
 		}
+		// the Go scanner takes only constants from its siblings: sending the
+		// others made a folder of n files cost n² reads and parses
+		if _, skip := e.noConst.Load(sib.absPath); skip && scannerID == "go" {
+			continue
+		}
 		if used+sib.size > budget {
 			break
 		}
 		data, err := os.ReadFile(sib.absPath)
 		if err != nil {
+			continue
+		}
+		if scannerID == "go" && !bytes.Contains(data, []byte("const")) {
+			e.noConst.Store(sib.absPath, true)
 			continue
 		}
 		used += int64(len(data))

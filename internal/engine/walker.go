@@ -83,6 +83,10 @@ func walkTargets(targets []string, opts walkOptions) ([]discoveredFile, string, 
 		}
 	}
 
+	if len(targets) > 1 {
+		prefixByRoot(all)
+	}
+
 	sort.Slice(all, func(i, j int) bool {
 		if all[i].relPath != all[j].relPath {
 			return all[i].relPath < all[j].relPath
@@ -90,6 +94,26 @@ func walkTargets(targets []string, opts walkOptions) ([]discoveredFile, string, 
 		return all[i].absPath < all[j].absPath
 	})
 	return all, targetName, nil
+}
+
+// prefixByRoot starts each path with the name of the directory its target is
+// in (with -2, -3... when names repeat), so that with several targets a finding
+// names its project and files of one never serve as context of another.
+func prefixByRoot(files []discoveredFile) {
+	prefixes := make(map[string]string)
+	taken := make(map[string]bool)
+	for i, f := range files {
+		prefix, ok := prefixes[f.root]
+		if !ok {
+			name := filepath.Base(f.root)
+			prefix = name
+			for n := 2; taken[prefix]; n++ {
+				prefix = fmt.Sprintf("%s-%d", name, n)
+			}
+			prefixes[f.root], taken[prefix] = prefix, true
+		}
+		files[i].relPath = prefix + "/" + f.relPath
+	}
 }
 
 func walkDir(realRoot, curDir, relDir string, ignorePatterns []string, visited map[string]struct{}, opts walkOptions, out *[]discoveredFile) error {
@@ -197,7 +221,7 @@ func loadGitIgnore(p string) []string {
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
-		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "!") {
+		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
 		patterns = append(patterns, line)
@@ -211,12 +235,34 @@ func matchesAnyGlob(rel string, isDir bool, excludeGlobs, gitIgnore []string) bo
 			return true
 		}
 	}
-	for _, pat := range gitIgnore {
-		if matchPattern(pat, rel, isDir) {
-			return true
+	return gitIgnored(rel, isDir, gitIgnore)
+}
+
+// gitIgnored applies the lines of the target's .gitignore: the last one that
+// matches wins, "!" takes a path back in, and a pattern holding a "/" before
+// its end is relative to the target. As in git, nothing below an ignored
+// directory can be taken back, because the walk does not enter it. .gitignore
+// files of subdirectories are not read.
+func gitIgnored(rel string, isDir bool, patterns []string) bool {
+	ignored := false
+	for _, line := range patterns {
+		pat, negated := strings.CutPrefix(line, "!")
+		pat, dirOnly := strings.CutSuffix(pat, "/")
+		if pat == "" || (dirOnly && !isDir) {
+			continue
+		}
+		anchored := strings.Contains(pat, "/") && !strings.HasPrefix(pat, "**/") && !strings.HasSuffix(pat, "/**")
+		var matched bool
+		if anchored {
+			matched, _ = path.Match(strings.TrimPrefix(pat, "/"), rel)
+		} else {
+			matched = matchPattern(pat, rel, isDir)
+		}
+		if matched {
+			ignored = !negated
 		}
 	}
-	return false
+	return ignored
 }
 
 func matchPattern(pattern, rel string, isDir bool) bool {

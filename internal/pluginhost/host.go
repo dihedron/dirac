@@ -196,6 +196,9 @@ func (p *ManagedPlugin) launch(ctx context.Context) error {
 	return nil
 }
 
+// ID returns the plugin's canonical ID.
+func (p *ManagedPlugin) ID() string { return p.Info.ID }
+
 // Metadata returns the cached DescribeResponse for this plugin.
 func (p *ManagedPlugin) Metadata() *scannerv1.DescribeResponse {
 	p.mu.RLock()

@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/dirac/pkg/scanners/terraformcommon"
 )
 
 // Scanner implements pluginapi.Scanner for Go source code (.go).
@@ -69,7 +70,7 @@ func (s *Scanner) Scan(_ context.Context, req *scannerv1.ScanRequest) (*scannerv
 	resp := &scannerv1.ScanResponse{}
 	if err != nil {
 		resp.Diagnostics = append(resp.Diagnostics, &scannerv1.Diagnostic{
-			Severity: scannerv1.Severity_SEVERITY_WARNING,
+			Severity: scannerv1.Severity_SEVERITY_ERROR,
 			Code:     "GO_PARSE_ERROR",
 			Message:  err.Error(),
 			Location: relPath,
@@ -95,6 +96,7 @@ func (s *Scanner) Scan(_ context.Context, req *scannerv1.ScanRequest) (*scannerv
 		fset:       fset,
 		relPath:    relPath,
 		imports:    imports,
+		dotImports: dotImports(file),
 		consts:     consts,
 		isTestFile: isTestFile,
 		resp:       resp,
@@ -107,6 +109,7 @@ type scanCtx struct {
 	fset       *token.FileSet
 	relPath    string
 	imports    map[string]string
+	dotImports []string
 	consts     map[string]constant.Value
 	isTestFile bool
 	curFunc    string
@@ -185,6 +188,14 @@ func (c *scanCtx) resolvePkg(sel *ast.SelectorExpr) (pkgPath, fnName string, ok 
 }
 
 func (c *scanCtx) inspectCall(call *ast.CallExpr) {
+	// a bare name the file does not declare can come from a dot import; a
+	// package level declaration of the same name would not compile
+	if id, ok := call.Fun.(*ast.Ident); ok && id.Obj == nil {
+		for _, pkgPath := range c.dotImports {
+			c.handlePkgCall(pkgPath, id.Name, call)
+		}
+	}
+
 	// Handle chained call like ecdh.X25519().GenerateKey(...)
 	if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
 		pkgPath, fnName, ok := c.resolvePkg(sel)
@@ -233,7 +244,7 @@ func (c *scanCtx) handlePkgCall(pkgPath, fnName string, call *ast.CallExpr) {
 		if fnName == "GenerateKey" {
 			curve := c.extractCurveArg(call.Args, 0)
 			if curve != "" {
-				c.addAsset(alg(c.nextID("ecdsa"), "ECDSA-"+curve, "signature", "ECDSA", curveParamBits(curve), curve, "", []string{"keygen"}, occ, scannerv1.Confidence_CONFIDENCE_HIGH))
+				c.addAsset(alg(c.nextID("ecdsa"), "ECDSA-"+curve, "signature", "ECDSA", strconv.Itoa(int(terraformcommon.CurveBitSize(curve))), curve, "", []string{"keygen"}, occ, scannerv1.Confidence_CONFIDENCE_HIGH))
 			} else {
 				c.addAsset(alg(c.nextID("ecdsa"), "ECDSA", "signature", "ECDSA", "", "", "", []string{"keygen"}, occ, scannerv1.Confidence_CONFIDENCE_MEDIUM))
 			}
@@ -248,7 +259,7 @@ func (c *scanCtx) handlePkgCall(pkgPath, fnName string, call *ast.CallExpr) {
 			c.addAsset(alg(c.nextID("x25519"), "X25519", "key-agree", "ECDH", "256", "X25519", "", []string{"keyderive"}, occ, scannerv1.Confidence_CONFIDENCE_HIGH))
 		case "P256", "P384", "P521":
 			curve := "P-" + fnName[1:]
-			c.addAsset(alg(c.nextID("ecdh"), "ECDH-"+curve, "key-agree", "ECDH", curveParamBits(curve), curve, "", []string{"keyderive"}, occ, scannerv1.Confidence_CONFIDENCE_HIGH))
+			c.addAsset(alg(c.nextID("ecdh"), "ECDH-"+curve, "key-agree", "ECDH", strconv.Itoa(int(terraformcommon.CurveBitSize(curve))), curve, "", []string{"keyderive"}, occ, scannerv1.Confidence_CONFIDENCE_HIGH))
 		}
 	case "crypto/dsa":
 		c.addAsset(alg(c.nextID("dsa"), "DSA", "signature", "DSA", "", "", "", []string{"sign", "verify"}, occ, scannerv1.Confidence_CONFIDENCE_HIGH))
@@ -608,6 +619,18 @@ func mapImports(file *ast.File) map[string]string {
 	return m
 }
 
+func dotImports(file *ast.File) []string {
+	var out []string
+	for _, imp := range file.Imports {
+		if imp.Name != nil && imp.Name.Name == "." {
+			if pkgPath, err := strconv.Unquote(imp.Path.Value); err == nil {
+				out = append(out, pkgPath)
+			}
+		}
+	}
+	return out
+}
+
 func defaultImportName(pkgPath string) string {
 	base := path.Base(pkgPath)
 	// Handle major version suffix like github.com/golang-jwt/jwt/v5 -> jwt.
@@ -662,18 +685,5 @@ func alg(id, name, primitive, family, param, curve, mode string, fns []string, o
 		},
 		Occurrences: occ,
 		Confidence:  conf,
-	}
-}
-
-func curveParamBits(curve string) string {
-	switch curve {
-	case "P-224":
-		return "224"
-	case "P-384":
-		return "384"
-	case "P-521":
-		return "521"
-	default:
-		return "256"
 	}
 }
