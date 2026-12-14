@@ -256,7 +256,7 @@ The data model is:
 | `*.tf`, `*.tf.json`, `*.tfvars`, `*.tfvars.json`
 | `hashicorp/hcl/v2`
 | `tls_*` keys/certs/CSRs; AWS KMS, ACM, ALB/CloudFront TLS policies, S3/EBS/RDS/DynamoDB encryption, `aws_key_pair`; Azure Key Vault & TLS; GCP KMS, SSL policies, Cert Manager; Vault Transit & PKI; inline PEM certs/keys.
-| Resolves `variables.tf`/`locals.tf`/`*.auto.tfvars` (1 MiB budget); unresolved refs marked `confidence=low`; private keys flagged without emitting bytes.
+| Resolves `variables.tf`/`locals.tf`/`*.auto.tfvars`/`*.auto.tfvars.json` (1 MiB budget); unresolved refs marked `confidence=low`; private keys flagged without emitting bytes.
 
 | `terraform-plan`
 | `*.json` (content-matched plan JSON)
