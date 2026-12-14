@@ -15,7 +15,10 @@ var (
 	rePyKeySize = regexp.MustCompile(`(?:key_size\s*=|RSA\.generate\()\s*(\d{3,5})\b`)
 	rePyHash    = regexp.MustCompile(`\bhashlib\.(md5|sha1|sha224|sha256|sha384|sha512|sha3_256|sha3_384|sha3_512|blake2b|blake2s)\b`)
 	rePyTLS     = regexp.MustCompile(`TLSVersion\.TLSv(1_0|1_1|1_2|1_3)`)
-	rePyCipher  = regexp.MustCompile(`\b(AESGCM|AESCCM|ChaCha20Poly1305|AES|DES3|DES|ARC4|Blowfish|PKCS1v15|OAEP|PSS)\b`)
+	rePyCipher  = regexp.MustCompile(`\b(AESGCM|AESCCM|ChaCha20Poly1305|DES3|DES|ARC4|PKCS1v15|OAEP|PSS)\b`)
+	// bare AES and Blowfish are common in prose, so only their code forms count
+	rePyBlockCipher = regexp.MustCompile(`\balgorithms\.(AES|Blowfish)\b|\b(AES|Blowfish)(?:\.new)?\(`)
+	rePyRSAOp       = regexp.MustCompile(`\.(encrypt|decrypt|sign|verify)\(`)
 )
 
 func scanAnsibleCfg(relPath string, content []byte) *scannerv1.ScanResponse {
@@ -135,6 +138,10 @@ func scanPythonModule(relPath string, content []byte) *scannerv1.ScanResponse {
 			switch m[1] {
 			case "AESGCM":
 				resp.Assets = append(resp.Assets, makeAlg(fmt.Sprintf("py-aesgcm-%d", lineNo), "AES-256-GCM", "ae", "AES", "256", "", "gcm", occ))
+			case "AESCCM":
+				a := makeAlg(fmt.Sprintf("py-aesccm-%d", lineNo), "AES-CCM", "ae", "AES", "", "", "ccm", occ)
+				a.Confidence = scannerv1.Confidence_CONFIDENCE_MEDIUM
+				resp.Assets = append(resp.Assets, a)
 			case "ChaCha20Poly1305":
 				resp.Assets = append(resp.Assets, makeAlg(fmt.Sprintf("py-cc-%d", lineNo), "ChaCha20-Poly1305", "ae", "ChaCha20", "256", "", "", occ))
 			case "DES3":
@@ -143,7 +150,24 @@ func scanPythonModule(relPath string, content []byte) *scannerv1.ScanResponse {
 				resp.Assets = append(resp.Assets, makeAlg(fmt.Sprintf("py-des-%d", lineNo), "DES", "block-cipher", "DES", "56", "", "", occ))
 			case "ARC4":
 				resp.Assets = append(resp.Assets, makeAlg(fmt.Sprintf("py-rc4-%d", lineNo), "RC4", "stream-cipher", "RC4", "", "", "", occ))
+			case "PKCS1v15":
+				resp.Assets = append(resp.Assets, pkcs1v15Asset(lines[:i+1], lineNo, occ))
+			case "OAEP":
+				a := makeAlg(fmt.Sprintf("py-oaep-%d", lineNo), "RSAES-OAEP", "pke", "RSAES-OAEP", "", "", "", occ)
+				a.GetAlgorithm().Padding = "oaep"
+				resp.Assets = append(resp.Assets, a)
+			case "PSS":
+				a := makeAlg(fmt.Sprintf("py-pss-%d", lineNo), "RSASSA-PSS", "signature", "RSASSA-PSS", "", "", "", occ)
+				a.GetAlgorithm().Padding = "other"
+				resp.Assets = append(resp.Assets, a)
 			}
+		}
+
+		for _, m := range rePyBlockCipher.FindAllStringSubmatch(line, -1) {
+			name := m[1] + m[2] // only one of the two groups matches
+			a := makeAlg(fmt.Sprintf("py-%s-%d", strings.ToLower(name), lineNo), name, "block-cipher", name, "", "", "", occ)
+			a.Confidence = scannerv1.Confidence_CONFIDENCE_MEDIUM
+			resp.Assets = append(resp.Assets, a)
 		}
 
 		// HMAC / Ed25519 / Paramiko SSH imports & calls
@@ -171,6 +195,28 @@ func scanPythonModule(relPath string, content []byte) *scannerv1.ScanResponse {
 		}
 	}
 	return resp
+}
+
+// pkcs1v15Asset tells encryption from signature by the nearest RSA operation at
+// or above the padding: the call often spans several lines. With none in sight
+// it reports a signature, with medium confidence.
+func pkcs1v15Asset(lines []string, lineNo uint32, occ []*scannerv1.Occurrence) *scannerv1.CryptoAsset {
+	op := ""
+	for i := len(lines) - 1; i >= 0 && i >= len(lines)-10 && op == ""; i-- {
+		if m := rePyRSAOp.FindStringSubmatch(lines[i]); m != nil {
+			op = m[1]
+		}
+	}
+	name, primitive := "RSASSA-PKCS1", "signature"
+	if op == "encrypt" || op == "decrypt" {
+		name, primitive = "RSAES-PKCS1", "pke"
+	}
+	a := makeAlg(fmt.Sprintf("py-pkcs1v15-%d", lineNo), name, primitive, name, "", "", "", occ)
+	a.GetAlgorithm().Padding = "pkcs1v15"
+	if op == "" {
+		a.Confidence = scannerv1.Confidence_CONFIDENCE_MEDIUM
+	}
+	return a
 }
 
 // pyCall returns the call starting on the first line, up to the line that

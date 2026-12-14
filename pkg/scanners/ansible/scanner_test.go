@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"slices"
 	"strings"
 	"testing"
 
@@ -265,6 +266,69 @@ def run_module():
 	}
 }
 
+func TestScanPythonModuleCiphersAndPadding(t *testing.T) {
+	sc := ansible.New("0.1.0")
+	pyModule := `#!/usr/bin/python
+from ansible.module_utils.basic import AnsibleModule
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms
+from cryptography.hazmat.primitives.ciphers.aead import AESCCM, ChaCha20Poly1305
+from cryptography.hazmat.primitives.asymmetric.padding import PKCS1v15, OAEP, PSS
+from Crypto.Cipher import DES3, DES, ARC4, Blowfish
+
+def run_module():
+    c1 = AESCCM(b"0" * 16)
+    c2 = algorithms.AES(b"0" * 16)
+    c3 = algorithms.Blowfish(b"0" * 16)
+    c4 = ChaCha20Poly1305(b"0" * 32)
+    c5 = DES3.new(b"0" * 24)
+    c6 = DES.new(b"0" * 8)
+    c7 = ARC4.new(b"0" * 16)
+    p1 = PKCS1v15()
+    p2 = OAEP(mgf=None, algorithm=None, label=None)
+    p3 = PSS(mgf=None, salt_length=0)
+`
+	resp, err := sc.Scan(context.Background(), &scannerv1.ScanRequest{
+		RelativePath: "library/ciphers.py",
+		Content:      []byte(pyModule),
+	})
+	if err != nil {
+		t.Fatalf("Scan(ciphers.py) error = %v", err)
+	}
+
+	got := make(map[string]*scannerv1.CryptoAsset)
+	for _, a := range resp.Assets {
+		got[a.GetName()] = a
+	}
+
+	wantNames := []string{
+		"AES-CCM",
+		"AES",
+		"Blowfish",
+		"ChaCha20-Poly1305",
+		"3DES",
+		"DES",
+		"RC4",
+		"RSASSA-PKCS1",
+		"RSAES-OAEP",
+		"RSASSA-PSS",
+	}
+	for _, want := range wantNames {
+		if _, ok := got[want]; !ok {
+			t.Errorf("missing expected Python cipher asset %q; got keys=%v", want, got)
+		}
+	}
+
+	b := cbom.NewBuilder(cbom.Options{TargetName: "py-ciphers", DiracVersion: "0.1.0", Deterministic: true})
+	b.AddResult(cbom.ScannerResult{ScannerID: "ansible", ScannerName: "dirac-scanner-ansible", ScannerVersion: "0.1.0", Response: resp})
+	raw, err := b.EncodeJSON()
+	if err != nil {
+		t.Fatalf("EncodeJSON: %v", err)
+	}
+	if err := cbomtest.ValidateJSON(raw); err != nil {
+		t.Fatalf("CBOM schema invalid: %v\n%s", err, string(raw))
+	}
+}
+
 func TestYAMLAliasBombProtection(t *testing.T) {
 	sc := ansible.New("0.1.0")
 	// Construct a YAML alias fan-out exceeding our safety cap (Threat T3).
@@ -306,4 +370,40 @@ func FuzzAnsibleScan(f *testing.F) {
 			Content:      []byte(input),
 		})
 	})
+}
+
+// Prose must not count as cipher use, and PKCS#1 v1.5 padding is encryption or
+// signature depending on the call it belongs to.
+func TestScanPythonModuleProseAndPKCS1v15(t *testing.T) {
+	cases := []struct {
+		name, src, want string
+	}{
+		{"prose", `    description: Encrypts the file with AES (Blowfish is not supported).`, ""},
+		{"import only", `from Crypto.Cipher import AES, Blowfish`, ""},
+		{"pycryptodome", `c = AES.new(key, AES.MODE_GCM)`, "AES"},
+		{"hazmat", `c = algorithms.Blowfish(key)`, "Blowfish"},
+		{"encrypt", `ct = public_key.encrypt(msg, padding.PKCS1v15())`, "RSAES-PKCS1"},
+		{"decrypt over lines", "pt = private_key.decrypt(\n    ct,\n    padding.PKCS1v15()\n)", "RSAES-PKCS1"},
+		{"sign over lines", "sig = private_key.sign(\n    msg,\n    padding.PKCS1v15(),\n    hashes.SHA256()\n)", "RSASSA-PKCS1"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			resp, err := ansible.New("0.1.0").Scan(context.Background(), &scannerv1.ScanRequest{
+				RelativePath: "library/x.py",
+				Content:      []byte(tc.src),
+			})
+			if err != nil {
+				t.Fatalf("Scan() error = %v", err)
+			}
+			var names []string
+			for _, a := range resp.Assets {
+				if n := a.GetName(); !slices.Contains(names, n) {
+					names = append(names, n)
+				}
+			}
+			if got := strings.Join(names, ","); got != tc.want {
+				t.Fatalf("assets = %q, want %q", got, tc.want)
+			}
+		})
+	}
 }
