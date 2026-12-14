@@ -357,3 +357,40 @@ func TestSingleFileGlobsAndCancel(t *testing.T) {
 		t.Fatal("expected error for cancelled context")
 	}
 }
+
+func TestOversizedSingleFileTargetLogsWarning(t *testing.T) {
+	root := t.TempDir()
+	big := writeFile(t, root, "huge.tfstate", []byte(strings.Repeat("x", 2048)))
+
+	var logBuf strings.Builder
+	logger := slog.New(slog.NewTextHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelWarn}))
+
+	sc := &fakeScanner{
+		meta: &scannerv1.DescribeResponse{
+			Id:         "terraform-state",
+			Name:       "dirac-scanner-terraform-state",
+			Version:    "0.1.0",
+			Extensions: []string{".tfstate"},
+		},
+	}
+
+	eng := engine.New(engine.Config{
+		Scanners:    []engine.ScannerClient{sc},
+		MaxFileSize: 1024,
+		Logger:      logger,
+	})
+
+	res, err := eng.Run(context.Background(), []string{big})
+	if err != nil {
+		t.Fatalf("Run() error = %v", err)
+	}
+	if res.FilesScanned != 0 {
+		t.Fatalf("FilesScanned = %d, want 0", res.FilesScanned)
+	}
+	gotLog := logBuf.String()
+	for _, want := range []string{"skipping file exceeding max size", "huge.tfstate", "size=2048", "max_size=1024"} {
+		if !strings.Contains(gotLog, want) {
+			t.Errorf("warning log %q missing %q", gotLog, want)
+		}
+	}
+}

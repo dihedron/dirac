@@ -139,7 +139,7 @@ dirac scan --plugin-dir ./bin/plugins --scanners terraform-hcl,go --deterministi
 | `--max-file-size`
 |
 | `16MiB`
-| Maximum file size per scanned file (`KiB`, `MiB`, `GiB`, `KB`, `MB`, `GB`, or bytes). At most `60MiB`, below the 64 MiB gRPC message ceiling; a larger value is a usage error (exit `2`).
+| Maximum file size per scanned file (`KiB`, `MiB`, `GiB`, `KB`, `MB`, `GB`, or bytes). At most `60MiB`, below the 64 MiB gRPC message ceiling; a larger value is a usage error (exit `2`). Larger files are skipped: a file named as a target is logged at `warn`, one found in a directory only at `info`.
 
 | `--concurrency`
 |
