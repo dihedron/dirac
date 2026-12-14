@@ -12,7 +12,7 @@ import (
 
 var (
 	reSSHOption = regexp.MustCompile(`(?i)(Ciphers|MACs|KexAlgorithms)=([^\s"']+)`)
-	rePyKeySize = regexp.MustCompile(`key_size\s*=\s*(\d{3,4})`)
+	rePyKeySize = regexp.MustCompile(`(?:key_size\s*=|RSA\.generate\()\s*(\d{3,5})\b`)
 	rePyHash    = regexp.MustCompile(`\bhashlib\.(md5|sha1|sha224|sha256|sha384|sha512|sha3_256|sha3_384|sha3_512|blake2b|blake2s)\b`)
 	rePyTLS     = regexp.MustCompile(`TLSVersion\.TLSv(1_0|1_1|1_2|1_3)`)
 	rePyCipher  = regexp.MustCompile(`\b(AESGCM|AESCCM|ChaCha20Poly1305|AES|DES3|DES|ARC4|Blowfish|PKCS1v15|OAEP|PSS)\b`)
@@ -72,12 +72,11 @@ func scanAnsibleCfg(relPath string, content []byte) *scannerv1.ScanResponse {
 // Python modules (DOCUMENTATION metadata and crypto library usage, zero cgo).
 func scanPythonModule(relPath string, content []byte) *scannerv1.ScanResponse {
 	resp := &scannerv1.ScanResponse{}
-	sc := bufio.NewScanner(bytes.NewReader(content))
+	lines := strings.Split(string(content), "\n")
 	lineNo := uint32(0)
 
-	for sc.Scan() {
+	for i, line := range lines {
 		lineNo++
-		line := sc.Text()
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
 			continue
@@ -120,11 +119,15 @@ func scanPythonModule(relPath string, content []byte) *scannerv1.ScanResponse {
 
 		// rsa.generate_private_key(..., key_size=4096)
 		if strings.Contains(line, "rsa.generate_private_key") || strings.Contains(line, "RSA.generate") {
-			bits := "2048"
-			if m := rePyKeySize.FindStringSubmatch(line); len(m) == 2 {
-				bits = m[1]
+			name, bits := "RSA", ""
+			if m := rePyKeySize.FindStringSubmatch(pyCall(lines[i:])); len(m) == 2 {
+				name, bits = "RSA-"+m[1], m[1]
 			}
-			resp.Assets = append(resp.Assets, makeAlg(fmt.Sprintf("py-rsa-%d", lineNo), "RSA-"+bits, "pke", "RSA", bits, "", "", occ))
+			a := makeAlg(fmt.Sprintf("py-rsa-%d", lineNo), name, "pke", "RSA", bits, "", "", occ)
+			if bits == "" {
+				a.Confidence = scannerv1.Confidence_CONFIDENCE_MEDIUM
+			}
+			resp.Assets = append(resp.Assets, a)
 		}
 
 		// Cipher & AEAD calls
@@ -168,4 +171,17 @@ func scanPythonModule(relPath string, content []byte) *scannerv1.ScanResponse {
 		}
 	}
 	return resp
+}
+
+// pyCall returns the call starting on the first line, up to the line that
+// closes its parentheses (at most 10 lines).
+func pyCall(lines []string) string {
+	depth := 0
+	for i, line := range lines[:min(len(lines), 10)] {
+		depth += strings.Count(line, "(") - strings.Count(line, ")")
+		if depth <= 0 {
+			return strings.Join(lines[:i+1], " ")
+		}
+	}
+	return lines[0]
 }
