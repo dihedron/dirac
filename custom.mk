@@ -11,7 +11,7 @@ GOLANGCI_LINT_VERSION := 2.14
 MODULE := github.com/dihedron/dirac
 BIN_DIR := bin
 PLUGIN_DIR := $(BIN_DIR)/plugins
-SCANNERS := terraform-hcl terraform-plan terraform-state
+SCANNERS := terraform-hcl terraform-plan terraform-state ansible go
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo 0.0.0)
 LDFLAGS = -s -w \

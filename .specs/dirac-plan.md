@@ -147,7 +147,7 @@
 
 ### 3.1 Ansible Playbooks & Modules Scanner (`pkg/scanners/ansible`, `cmd/dirac-scanner-ansible`)
 
-- [ ] **Tests first (`pkg/scanners/ansible/*_test.go`, `testdata/ansible/`):**
+- [x] **Tests first (`pkg/scanners/ansible/*_test.go`, `testdata/ansible/`):**
   - `Match()` correctly identifies Ansible playbooks, role tasks/handlers, `group_vars`/`host_vars`, Ansible Vault files, `ansible.cfg`, and custom Python modules (`library/`, `plugins/modules/`, `AnsibleModule`/`DOCUMENTATION`), while rejecting Kubernetes manifests, GitHub Actions workflows, and non-Ansible `.py` files.
   - Golden tests for:
     - `community.crypto.*` (`openssl_privatekey`, `openssl_publickey`, `openssl_csr`, `x509_certificate`, `x509_crl`, `openssl_pkcs12`, `openssh_keypair`, `luks_device`, `acme_certificate`, `get_certificate`).
@@ -157,18 +157,18 @@
     - Custom Python modules: `DOCUMENTATION` YAML crypto options + pure-Go lexical scan of `cryptography.hazmat.*`, `hashlib`, `hmac`, `ssl`, `Crypto`/`Cryptodome`, `OpenSSL`, `paramiko`.
   - **T3:** YAML alias/anchor expansion cap prevents billion-laughs DoS.
   - `FuzzAnsibleScan`.
-- [ ] **Implement:** `gopkg.in/yaml.v3` node walker, INI parser, pure-Go Python lexical/structural scanner + `cmd/dirac-scanner-ansible/main.go`.
+- [x] **Implement:** `gopkg.in/yaml.v3` node walker, INI parser, pure-Go Python lexical/structural scanner + `cmd/dirac-scanner-ansible/main.go`.
 
 ### 3.2 Go Source Scanner (`pkg/scanners/golang`, `cmd/dirac-scanner-go`)
 
-- [ ] **Tests first (`pkg/scanners/golang/*_test.go`, `testdata/golang/`):**
+- [x] **Tests first (`pkg/scanners/golang/*_test.go`, `testdata/golang/`):**
   - Golden tests for stdlib `crypto/*`: `aes`, `cipher` (`NewGCM`, `NewCBC*`, `NewCTR`, `NewCFB*`, `NewOFB`), `des` (DES/3DES), `rc4`, `rsa`, `ecdsa`, `ed25519`, `ecdh`, `elliptic`, `dsa`, `md5`, `sha1`, `sha256`, `sha512`, `sha3`, `hmac`, `hkdf`, `pbkdf2`, `mlkem` (`ML-KEM-768`, `ML-KEM-1024`), `tls.Config` (`MinVersion`/`MaxVersion`/`CipherSuites`/`CurvePreferences`), `x509`.
   - Golden tests for `golang.org/x/crypto/*` (`chacha20poly1305`, `argon2`, `bcrypt`, `scrypt`, `blake2b`/`2s`, `nacl`, `ssh`, etc.) and third-party packages (`circl`, `golang-jwt/jwt`, `filippo.io/age`).
   - Import aliases, dot imports, package-level constant folding across sibling `.go` context files, dynamic parameter fallback (`confidence: MEDIUM`).
   - `*_test.go` skipped by default; included with `dirac:scope=test` when `include_tests=true`.
   - Exact `line`, `offset`, and enclosing `symbol` verification.
   - `FuzzGoScan`.
-- [ ] **Implement:** `go/token`, `go/parser`, `go/ast`, `go/constant` analyzer + `cmd/dirac-scanner-go/main.go`.
+- [x] **Implement:** `go/token`, `go/parser`, `go/ast`, `go/constant` analyzer + `cmd/dirac-scanner-go/main.go`.
 
 **M3 Checkpoint:** All 5 scanner plugins built, verified, >= 80% coverage, fuzz-tested, emitting schema-valid CycloneDX 1.7 CBOMs.
 

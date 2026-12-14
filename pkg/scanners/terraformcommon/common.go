@@ -248,8 +248,8 @@ func mapTLSCert(in ResourceInput) ([]*scannerv1.CryptoAsset, []*scannerv1.AssetR
 			AssetType: scannerv1.AssetType_ASSET_TYPE_RELATED_CRYPTO_MATERIAL,
 			Properties: &scannerv1.CryptoAsset_Material{
 				Material: &scannerv1.RelatedCryptoMaterialProperties{
-					Type:   "certificate-signing-request",
-					Format: "PEM",
+					Type:   "other",
+					Format: "CSR-PEM",
 				},
 			},
 			Occurrences: occ,

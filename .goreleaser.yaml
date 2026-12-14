@@ -79,6 +79,28 @@ builds:
     mod_timestamp: "{{ .CommitTimestamp }}"
     hooks: *manifest
 
+  - id: ansible
+    main: ./cmd/dirac-scanner-ansible
+    binary: dirac-scanner-ansible
+    goos: *goos
+    goarch: *goarch
+    goamd64: [v1]
+    flags: [-trimpath]
+    ldflags: *ldflags
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    hooks: *manifest
+
+  - id: go
+    main: ./cmd/dirac-scanner-go
+    binary: dirac-scanner-go
+    goos: *goos
+    goarch: *goarch
+    goamd64: [v1]
+    flags: [-trimpath]
+    ldflags: *ldflags
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    hooks: *manifest
+
 archives:
   - id: dirac
     ids: [dirac]
@@ -108,8 +130,9 @@ nfpms:
     package_name: dirac
     ids: [dirac]
     description: |
-      dirac scans Terraform code, plans and state for cryptographic assets and
-      writes a CycloneDX 1.7 CBOM.
+      dirac scans Terraform code, plans and state, Ansible playbooks and
+      modules, and Go sources for cryptographic assets and writes a
+      CycloneDX 1.7 CBOM.
     homepage: "https://github.com/dihedron/dirac"
     maintainer: "Andrea Funtò <dihedron.dev@gmail.com>"
     vendor: "Andrea Funtò"
