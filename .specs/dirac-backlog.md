@@ -15,3 +15,10 @@ Items to analyse. None has an approved fix yet. Open audit findings are tracked 
 - **Problem:** a finding without a name gives the component its `bom-ref` as name. A later named finding replaces it only if its name sorts before the `bom-ref`, so the result depends on which finding comes first.
 - **Status:** found by reading the code, not reproduced. No bundled scanner is known to emit a nameless finding.
 - **To decide:** whether a real name should always replace the placeholder.
+
+## B3. A plugin response can exceed the gRPC message ceiling
+
+- **Where:** `pkg/pluginapi/plugin.go`, `MaxMessageSize` (64 MiB).
+- **Problem:** `--max-file-size` limits what the host sends, not what the plugin returns. A file within the limit can produce a larger response; the call fails with `ResourceExhausted`, the file is missing from the CBOM, and without `--fail-on-error` the scan exits 0.
+- **Status:** reproduced with a synthetic 60 MiB state of 500,202 minimal KMS keys (272 MB response). Real states carry more attributes per resource, so their ratio should be lower; not measured.
+- **To decide:** stream or split responses, cap the findings per file with a diagnostic, or only document the limit.

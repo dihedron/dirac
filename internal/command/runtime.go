@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -106,6 +107,9 @@ func ParseByteSize(raw string) (int64, error) {
 			n, err := strconv.ParseInt(num, 10, 64)
 			if err != nil || n <= 0 {
 				return 0, fmt.Errorf("invalid byte size %q", raw)
+			}
+			if n > math.MaxInt64/entry.mult {
+				return 0, fmt.Errorf("byte size %q overflows int64", raw)
 			}
 			return n * entry.mult, nil
 		}
