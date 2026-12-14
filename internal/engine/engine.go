@@ -154,6 +154,15 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 
 	// Route candidate files across scanners (two-stage: extension/glob then Match).
 	var jobs []scanJob
+	// files that could not be matched, read, parsed or scanned
+	errored := make(map[string]struct{})
+	var firstErr error
+	fail := func(f discoveredFile, err error) {
+		errored[f.absPath] = struct{}{}
+		if firstErr == nil {
+			firstErr = err
+		}
+	}
 	for _, f := range files {
 		if err := ctx.Err(); err != nil {
 			return nil, fmt.Errorf("scan cancelled during routing: %w", err)
@@ -164,7 +173,8 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 		}
 		header, err := readHeaderSample(f.absPath)
 		if err != nil {
-			e.cfg.Logger.Warn("failed to read file header", "path", f.relPath, "error", err)
+			e.cfg.Logger.Error("read file header", "path", f.relPath, "error", err)
+			fail(f, fmt.Errorf("read %s: %w", f.relPath, err))
 			continue
 		}
 		if isLikelyBinary(header) {
@@ -184,7 +194,8 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 				})
 				cancel()
 				if err != nil {
-					e.cfg.Logger.Warn("plugin match error", "plugin_id", sc.ID(), "path", f.relPath, "error", err)
+					e.cfg.Logger.Error("plugin match error", "plugin_id", sc.ID(), "path", f.relPath, "error", err)
+					fail(f, fmt.Errorf("match %s: %w", f.relPath, err))
 					continue
 				}
 				if !mresp.GetMatched() {
@@ -229,47 +240,39 @@ feed:
 		return nil, fmt.Errorf("scan incomplete: %w", err)
 	}
 
-	scannedFiles := make(map[string]struct{})
+	scanned := make(map[string]struct{})
 	var (
-		results      []cbom.ScannerResult
-		allDiags     []*scannerv1.Diagnostic
-		filesErrored int
-		firstErr     error
+		results  []cbom.ScannerResult
+		allDiags []*scannerv1.Diagnostic
 	)
-
-	for _, out := range outcomes {
+	for i, out := range outcomes {
+		f := jobs[i].file
+		scanned[f.absPath] = struct{}{}
 		if out.err != nil {
-			filesErrored++
-			if firstErr == nil {
-				firstErr = out.err
-			}
+			fail(f, out.err)
 			continue
 		}
-		for _, a := range out.result.Response.GetAssets() {
-			for _, occ := range a.GetOccurrences() {
-				if occ.GetLocation() != "" {
-					scannedFiles[occ.GetLocation()] = struct{}{}
-				}
-			}
-		}
 		results = append(results, out.result)
+		for _, d := range out.diagnostics {
+			level := slog.LevelWarn
+			if d.GetSeverity() == scannerv1.Severity_SEVERITY_ERROR {
+				level = slog.LevelError
+				fail(f, fmt.Errorf("%s: %s: %s", f.relPath, d.GetCode(), d.GetMessage()))
+			}
+			e.cfg.Logger.Log(ctx, level, d.GetMessage(), "plugin_id", jobs[i].scanner.ID(), "path", f.relPath, "code", d.GetCode(), "line", d.GetLine())
+		}
 		allDiags = append(allDiags, out.diagnostics...)
 	}
 
-	if e.cfg.FailOnError && filesErrored > 0 {
-		return nil, fmt.Errorf("scan failed on %d file(s): %w", filesErrored, firstErr)
-	}
-
-	totalScanned := len(files)
-	if len(scannedFiles) > totalScanned {
-		totalScanned = len(scannedFiles)
+	if e.cfg.FailOnError && len(errored) > 0 {
+		return nil, fmt.Errorf("scan failed on %d file(s): %w", len(errored), firstErr)
 	}
 
 	builder := cbom.NewBuilder(cbom.Options{
 		TargetName:    targetName,
 		DiracVersion:  e.cfg.DiracVersion,
-		FilesScanned:  totalScanned,
-		FilesErrored:  filesErrored,
+		FilesScanned:  len(scanned),
+		FilesErrored:  len(errored),
 		Deterministic: e.cfg.Deterministic,
 		Pretty:        e.cfg.Pretty,
 	})
@@ -284,8 +287,8 @@ feed:
 
 	return &Result{
 		CBOM:         raw,
-		FilesScanned: totalScanned,
-		FilesErrored: filesErrored,
+		FilesScanned: len(scanned),
+		FilesErrored: len(errored),
 		Diagnostics:  allDiags,
 	}, nil
 }

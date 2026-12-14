@@ -69,7 +69,7 @@ func (s *Scanner) Scan(_ context.Context, req *scannerv1.ScanRequest) (*scannerv
 	resp := &scannerv1.ScanResponse{}
 	if err != nil {
 		resp.Diagnostics = append(resp.Diagnostics, &scannerv1.Diagnostic{
-			Severity: scannerv1.Severity_SEVERITY_WARNING,
+			Severity: scannerv1.Severity_SEVERITY_ERROR,
 			Code:     "GO_PARSE_ERROR",
 			Message:  err.Error(),
 			Location: relPath,

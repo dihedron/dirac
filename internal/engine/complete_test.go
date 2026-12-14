@@ -64,3 +64,37 @@ func TestDeterministicWhateverTheFinishOrder(t *testing.T) {
 		t.Errorf("output depends on the finish order:\n%s\n%s", a, b)
 	}
 }
+
+func TestFailuresAreCountedAndOnlyScannedFilesReported(t *testing.T) {
+	root := t.TempDir()
+	for _, n := range []string{"bad.go", "good.go", "nomatch.go", "x.txt", "y.txt"} {
+		writeFile(t, root, n, []byte("package p\n"))
+	}
+	sc := goScanner()
+	sc.meta.RequiresContentMatch = true
+	sc.matchFn = func(req *scannerv1.MatchRequest) (*scannerv1.MatchResponse, error) {
+		if req.GetRelativePath() == "nomatch.go" {
+			return nil, errors.New("match broke")
+		}
+		return &scannerv1.MatchResponse{Matched: true}, nil
+	}
+	sc.scanFn = func(req *scannerv1.ScanRequest) (*scannerv1.ScanResponse, error) {
+		resp := &scannerv1.ScanResponse{}
+		if req.GetRelativePath() == "bad.go" {
+			resp.Diagnostics = []*scannerv1.Diagnostic{{Severity: scannerv1.Severity_SEVERITY_ERROR, Code: "PARSE_ERROR", Message: "bad", Location: "bad.go"}}
+		}
+		return resp, nil
+	}
+	cfg := engine.Config{Scanners: []engine.ScannerClient{sc}, Logger: discardLogger()}
+	res, err := engine.New(cfg).Run(context.Background(), []string{root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.FilesScanned != 2 || res.FilesErrored != 2 {
+		t.Errorf("scanned %d, errored %d; want 2 and 2", res.FilesScanned, res.FilesErrored)
+	}
+	cfg.FailOnError = true
+	if _, err := engine.New(cfg).Run(context.Background(), []string{root}); err == nil {
+		t.Error("--fail-on-error accepted a scan with failures")
+	}
+}

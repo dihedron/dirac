@@ -82,7 +82,7 @@ func (s *Scanner) Scan(_ context.Context, req *scannerv1.ScanRequest) (*scannerv
 				line = uint32(d.Subject.Start.Line)
 			}
 			resp.Diagnostics = append(resp.Diagnostics, &scannerv1.Diagnostic{
-				Severity: scannerv1.Severity_SEVERITY_WARNING,
+				Severity: scannerv1.Severity_SEVERITY_ERROR,
 				Code:     "HCL_PARSE_ERROR",
 				Message:  d.Summary,
 				Location: relPath,
@@ -313,7 +313,7 @@ func scanTFJSON(relPath string, content []byte) *scannerv1.ScanResponse {
 	var root map[string]any
 	if err := json.Unmarshal(content, &root); err != nil {
 		resp.Diagnostics = append(resp.Diagnostics, &scannerv1.Diagnostic{
-			Severity: scannerv1.Severity_SEVERITY_WARNING,
+			Severity: scannerv1.Severity_SEVERITY_ERROR,
 			Code:     "TFJSON_PARSE_ERROR",
 			Message:  err.Error(),
 			Location: relPath,
