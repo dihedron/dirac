@@ -4,9 +4,9 @@ Items to analyse. None has an approved fix yet. Open audit findings are tracked 
 
 ## B1. Plugin values reach the CBOM without schema checks
 
-- **Where:** `internal/cbom/builder.go`, `buildAlgorithmProps`.
-- **Problem:** `executionEnvironment`, `primitive` and `implementationPlatform` are copied as the plugin sends them. A third-party plugin that sends a value outside the CycloneDX 1.7 enum produces an invalid CBOM, and the scan still exits 0. The bundled AWS KMS mapping did this with `hardware-hsm` (fixed).
-- **Status:** found by reading the code. Only `executionEnvironment` has been seen to fail validation.
+- **Where:** `internal/cbom/builder.go`, `buildAlgorithmProps`, `buildProtocolProps`, `buildMaterialProps` and `mergeComponent`.
+- **Problem:** some enum values are copied as the plugin sends them. A third-party plugin that sends a value outside the CycloneDX 1.7 enum produces an invalid CBOM, and the scan still exits 0. `primitive` and `executionEnvironment` are normalized (audit finding 14); `implementationPlatform`, `cryptoFunctions` and the protocol `type` are not.
+- **Status:** all three reproduced with a validation failure. The key `state` of related material is copied too; not tested.
 - **To decide:** map unknown values to `other` or `unknown`, drop them, or reject the finding.
 
 ## B2. Component name can depend on the order of findings

@@ -340,17 +340,14 @@ func buildAlgorithmProps(in *scannerv1.AlgorithmProperties, cp *cdx.CryptoProper
 		return &cdx.CryptoAlgorithmProperties{Primitive: cdx.CryptoPrimitiveUnknown}
 	}
 	ap := &cdx.CryptoAlgorithmProperties{
-		Primitive:              cdx.CryptoPrimitive(in.Primitive),
+		Primitive:              normalizePrimitive(in.Primitive),
 		AlgorithmFamily:        registry.NormalizeFamily(in.AlgorithmFamily),
 		ParameterSetIdentifier: in.ParameterSetIdentifier,
 		EllipticCurve:          registry.NormalizeCurve(in.EllipticCurve),
-		ExecutionEnvironment:   cdx.CryptoExecutionEnvironment(in.ExecutionEnvironment),
+		ExecutionEnvironment:   normalizeExecutionEnv(in.ExecutionEnvironment),
 		ImplementationPlatform: cdx.ImplementationPlatform(in.ImplementationPlatform),
 		Mode:                   normalizeMode(in.Mode),
 		Padding:                normalizePadding(in.Padding),
-	}
-	if ap.Primitive == "" {
-		ap.Primitive = cdx.CryptoPrimitiveUnknown
 	}
 	if len(in.CryptoFunctions) > 0 {
 		fns := make([]cdx.CryptoFunction, 0, len(in.CryptoFunctions))
@@ -678,7 +675,7 @@ func canonicalRef(asset *scannerv1.CryptoAsset) string {
 		execEnv := strings.ToLower(strings.TrimSpace(ap.ExecutionEnvironment))
 
 		keyParts := []string{
-			strings.ToLower(ap.Primitive),
+			lower(ap.Primitive),
 			strings.ToLower(fam),
 			strings.ToLower(param),
 			strings.ToLower(curve),
@@ -792,6 +789,31 @@ func slug(s string) string {
 func shortHash(s string) string {
 	sum := sha256.Sum256([]byte(s))
 	return hex.EncodeToString(sum[:6])
+}
+
+func normalizePrimitive(raw string) cdx.CryptoPrimitive {
+	switch v := strings.ToLower(strings.TrimSpace(raw)); v {
+	case "":
+		return cdx.CryptoPrimitiveUnknown
+	case "drbg", "mac", "block-cipher", "stream-cipher", "signature", "hash",
+		"pke", "xof", "kdf", "key-agree", "kem", "ae", "combiner", "key-wrap",
+		"other", "unknown":
+		return cdx.CryptoPrimitive(v)
+	default:
+		return cdx.CryptoPrimitiveOther
+	}
+}
+
+func normalizeExecutionEnv(raw string) cdx.CryptoExecutionEnvironment {
+	switch v := strings.ToLower(strings.TrimSpace(raw)); v {
+	case "":
+		return ""
+	case "software-plain-ram", "software-encrypted-ram", "software-tee",
+		"hardware", "other", "unknown":
+		return cdx.CryptoExecutionEnvironment(v)
+	default:
+		return cdx.CryptoExecutionEnvironmentOther
+	}
 }
 
 func normalizeMode(raw string) cdx.CryptoAlgorithmMode {

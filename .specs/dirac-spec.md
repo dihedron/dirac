@@ -496,6 +496,7 @@ An embedded, pure-Go registry aligns scanner outputs with CycloneDX 1.7 `cryptog
 - Standard OIDs (e.g., `2.16.840.1.101.3.4.1.46` for `AES-256-GCM`, `1.2.840.113549.1.1.11` for `SHA256withRSA`).
 - `classicalSecurityLevel` (in bits) and `nistQuantumSecurityLevel` (`0` for broken/quantum-vulnerable asymmetric primitives such as RSA/ECDSA/Ed25519; NIST categories `1`–`5` for post-quantum algorithms such as `ML-KEM-512/768/1024`, `ML-DSA-44/65/87`, `SLH-DSA`, and `AES-128/192/256`, `SHA-256/384/512`).
 - Scanners only need to emit normalized primitives/parameters; the host registry enriches missing OIDs and security levels uniformly across all scanners.
+- A `primitive` or `executionEnvironment` outside the CycloneDX 1.7 enum is written as `other`; a missing `primitive` as `unknown`.
 
 ### 6.4 Deduplication & Determinism
 

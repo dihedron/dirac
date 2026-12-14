@@ -456,6 +456,8 @@ func TestDeduplicationKeepsUnrecognizedValuesDistinct(t *testing.T) {
 		{"curve", &scannerv1.AlgorithmProperties{AlgorithmFamily: "ECDSA", EllipticCurve: "brainpoolP256r1"}, &scannerv1.AlgorithmProperties{AlgorithmFamily: "ECDSA", EllipticCurve: "sm2p256v1"}},
 		{"mode", &scannerv1.AlgorithmProperties{AlgorithmFamily: "AES", Mode: "xts"}, &scannerv1.AlgorithmProperties{AlgorithmFamily: "AES", Mode: "siv"}},
 		{"padding", &scannerv1.AlgorithmProperties{AlgorithmFamily: "RSA", Padding: "pss"}, &scannerv1.AlgorithmProperties{AlgorithmFamily: "RSA", Padding: "x931"}},
+		{"primitive", &scannerv1.AlgorithmProperties{AlgorithmFamily: "AES", Primitive: "custom-a"}, &scannerv1.AlgorithmProperties{AlgorithmFamily: "AES", Primitive: "custom-b"}},
+		{"executionEnvironment", &scannerv1.AlgorithmProperties{AlgorithmFamily: "AES", ExecutionEnvironment: "hardware-hsm"}, &scannerv1.AlgorithmProperties{AlgorithmFamily: "AES", ExecutionEnvironment: "cloud-enclave"}},
 		{"no family", &scannerv1.AlgorithmProperties{ParameterSetIdentifier: "2048"}, &scannerv1.AlgorithmProperties{ParameterSetIdentifier: "2048"}},
 	}
 	for _, tc := range cases {
@@ -467,6 +469,72 @@ func TestDeduplicationKeepsUnrecognizedValuesDistinct(t *testing.T) {
 			}}})
 			if got := len(*b.Build().Components); got != 2 {
 				t.Fatalf("components = %d, want 2", got)
+			}
+		})
+	}
+}
+
+func TestNormalizePrimitiveAndExecutionEnvironment(t *testing.T) {
+	cases := []struct {
+		name        string
+		inPrimitive string
+		inExecEnv   string
+		wantPrim    string
+		wantExecEnv string
+	}{
+		{"valid trimmed lowercase", " AE ", " HARDWARE ", "ae", "hardware"},
+		{"valid tee", "signature", "software-tee", "signature", "software-tee"},
+		{"empty defaults", "", "", "unknown", ""},
+		{"unrecognized third-party values", "symmetric-cipher", "hardware-hsm", "other", "other"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			b := cbom.NewBuilder(cbom.Options{TargetName: "norm", DiracVersion: "0.1.0", Deterministic: true})
+			b.AddResult(cbom.ScannerResult{
+				ScannerID: "third-party",
+				Response: &scannerv1.ScanResponse{
+					Assets: []*scannerv1.CryptoAsset{
+						{
+							LocalId:   "a1",
+							Name:      "CUSTOM-ALG",
+							AssetType: scannerv1.AssetType_ASSET_TYPE_ALGORITHM,
+							Properties: &scannerv1.CryptoAsset_Algorithm{
+								Algorithm: &scannerv1.AlgorithmProperties{
+									Primitive:            tc.inPrimitive,
+									ExecutionEnvironment: tc.inExecEnv,
+								},
+							},
+						},
+					},
+				},
+			})
+			raw, err := b.EncodeJSON()
+			if err != nil {
+				t.Fatalf("EncodeJSON: %v", err)
+			}
+			if err := cbomtest.ValidateJSON(raw); err != nil {
+				t.Fatalf("ValidateJSON failed: %v\n%s", err, string(raw))
+			}
+			var doc struct {
+				Components []struct {
+					CryptoProperties struct {
+						AlgorithmProperties struct {
+							Primitive            string `json:"primitive"`
+							ExecutionEnvironment string `json:"executionEnvironment"`
+						} `json:"algorithmProperties"`
+					} `json:"cryptoProperties"`
+				} `json:"components"`
+			}
+			if err := json.Unmarshal(raw, &doc); err != nil {
+				t.Fatal(err)
+			}
+			ap := doc.Components[0].CryptoProperties.AlgorithmProperties
+			if ap.Primitive != tc.wantPrim {
+				t.Errorf("primitive = %q, want %q", ap.Primitive, tc.wantPrim)
+			}
+			if ap.ExecutionEnvironment != tc.wantExecEnv {
+				t.Errorf("executionEnvironment = %q, want %q", ap.ExecutionEnvironment, tc.wantExecEnv)
 			}
 		})
 	}

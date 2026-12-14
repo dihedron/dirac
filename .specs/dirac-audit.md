@@ -21,7 +21,8 @@ The audit was written on `92cbdbc`, before PR #4. Findings were checked against 
 | 11 | Fixed on branch `AUD-11`, with tests. APIs the pattern never matched are backlog B4. |
 | 12 | Fixed: `go.mod` earlier, the `README.md` introduction on branch `AUD-12`. |
 | 13 | Fixed on branch `AUD-13`, with tests. `plugin verify` with the five plugins went from 0.23 s to 0.09 s. |
-| 14, 15 | Open; confirmed by reading the code, not reproduced. |
+| 14 | Fixed on branch `AUD-14`, with tests. Other unchecked plugin values are backlog B1. |
+| 15 | Open; confirmed by reading the code, not reproduced. |
 | 8 | Fixed on branch `AUD-08`: the validator and schemas are in `internal/cbom/cbomtest`, which only tests import. |
 | 9 | Fixed on branch `AUD-09-10`: `terraform-hcl` no longer takes every `.json` file. The read bytes are not cached between matching and scanning: that doubled peak memory on large state sets. |
 
