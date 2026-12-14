@@ -132,7 +132,7 @@ func startManagedPlugin(ctx context.Context, dp DiscoveredPlugin, logger *slog.L
 }
 
 func (p *ManagedPlugin) launch(ctx context.Context) error {
-	cmd := exec.Command(p.Info.Path)
+	cmd := exec.Command(p.Info.Path) //nolint:gosec // verified plugin binary
 	cmd.Env = SanitizedEnv()
 
 	cfg := &plugin.ClientConfig{

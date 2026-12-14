@@ -187,7 +187,7 @@ func isWithinRoot(root, candidate string) bool {
 }
 
 func loadGitIgnore(p string) []string {
-	f, err := os.Open(p)
+	f, err := os.Open(p) //nolint:gosec // scanning the named files is the job
 	if err != nil {
 		return nil
 	}
@@ -285,7 +285,7 @@ func isLikelyBinary(sample []byte) bool {
 }
 
 func readHeaderSample(absPath string) ([]byte, error) {
-	f, err := os.Open(absPath)
+	f, err := os.Open(absPath) //nolint:gosec // scanning the named files is the job
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", absPath, err)
 	}

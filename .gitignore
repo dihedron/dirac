@@ -12,3 +12,10 @@ coverage.html
 *.tmp
 *.swp
 .DS_Store
+/build/
+
+# local environment and Go workspace
+.env
+*.test
+go.work
+go.work.sum

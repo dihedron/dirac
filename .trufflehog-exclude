@@ -1,0 +1,4 @@
+^/repo/dist/
+^/repo/build/
+^/repo/bin/
+^/repo/\.git/

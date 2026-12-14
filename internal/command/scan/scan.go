@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dihedron/dirac/internal/buildinfo"
 	"github.com/dihedron/dirac/internal/command"
 	"github.com/dihedron/dirac/internal/engine"
 	"github.com/dihedron/dirac/internal/pluginhost"
+	"github.com/dihedron/dirac/pkg/metadata"
 )
 
 // Command implements `dirac scan [flags] <target>...`.
@@ -94,7 +94,7 @@ func (c *Command) Execute(_ []string) error {
 		Concurrency:    concurrency,
 		FileTimeout:    c.FileTimeout,
 		FailOnError:    c.FailOnError,
-		DiracVersion:   buildinfo.Version,
+		DiracVersion:   metadata.Version,
 		Deterministic:  c.Deterministic,
 		Pretty:         !c.Compact,
 		Logger:         c.RT.Logger,

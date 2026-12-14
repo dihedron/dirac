@@ -152,7 +152,7 @@ func TestGRPCPluginRoundTrip(t *testing.T) {
 
 func TestServeConfig(t *testing.T) {
 	cfg := pluginapi.NewServeConfig(&stubScanner{})
-	if cfg.HandshakeConfig.MagicCookieKey != pluginapi.Handshake.MagicCookieKey {
+	if cfg.MagicCookieKey != pluginapi.Handshake.MagicCookieKey {
 		t.Fatalf("unexpected handshake config: %+v", cfg.HandshakeConfig)
 	}
 	if cfg.GRPCServer == nil {

@@ -38,11 +38,14 @@ One module with the cryptographic asset scanner host CLI (`dirac`), the public p
 * `pkg/scanners/` — Pure-Go scanner implementations (`terraformcommon`, `terraformhcl`, `terraformplan`, `terraformstate`, `ansible`, `golang`).
 * `cmd/dirac/` — Host CLI entry point (`main.go` and `cmd/dirac/command`).
 * `cmd/dirac-scanner-*/` — Thin external `go-plugin` binaries wrapping `pkg/scanners/*`.
-* `internal/command/` — CLI subcommands by object (`scan`, `plugin`, `version`).
+* `internal/command/` — CLI subcommands by object (`scan`, `plugin`, `completion`, `version`).
 * `internal/cli/clitest/` — CLI test harness.
 * `internal/engine/` — Safe directory walking, routing, context attachment, and concurrent orchestration.
 * `internal/pluginhost/` — Plugin discovery, SHA-256 `SecureConfig` verification, `AutoMTLS`, env sanitization, and lifecycle management.
 * `internal/cbom/` — CycloneDX 1.7 JSON builder, cryptography registry, deduplicator, and embedded schema validation.
+* `pkg/metadata/` — Build metadata injected at link time.
+* `*.mk` — `help.mk`, `go.mk` and `release.mk` are shared with the sibling projects (keep them in sync); `Makefile` and `custom.mk` hold this project's settings and targets.
+* `packaging/` — Packaging key and its creation script.
 * `internal/redaction/` — Defense-in-depth scrubbing preventing private keys and secrets from entering CBOMs or logs.
 * `docs/` — Single Manual sources rendered to PDF with `aldvs`.
 * `testdata/` — Synthetic test fixtures (no real secrets or keys).

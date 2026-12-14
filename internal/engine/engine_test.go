@@ -27,7 +27,7 @@ type fakeScanner struct {
 	seenCtx   map[string][]string
 }
 
-func (f *fakeScanner) ID() string                           { return f.meta.GetId() }
+func (f *fakeScanner) ID() string                            { return f.meta.GetId() }
 func (f *fakeScanner) Metadata() *scannerv1.DescribeResponse { return f.meta }
 
 func (f *fakeScanner) Match(_ context.Context, req *scannerv1.MatchRequest) (*scannerv1.MatchResponse, error) {

@@ -78,6 +78,8 @@ func DefaultPluginDirs(explicit []string) []string {
 		exeDir := filepath.Dir(exe)
 		add(filepath.Join(exeDir, "plugins"))
 		add(exeDir)
+		// where the deb, rpm and apk packages put the plugins
+		add(filepath.Join(exeDir, "..", "lib", "dirac", "plugins"))
 	}
 	if xdg := os.Getenv("XDG_DATA_HOME"); xdg != "" {
 		add(filepath.Join(xdg, "dirac", "plugins"))
@@ -212,7 +214,7 @@ func Discover(opts DiscoverOptions) ([]DiscoveredPlugin, error) {
 
 // ParseChecksumFile parses a standard `sha256sum` manifest (`<hex>  <filename>`).
 func ParseChecksumFile(path string) (map[string]string, error) {
-	f, err := os.Open(path)
+	f, err := os.Open(path) //nolint:gosec // operator-chosen manifest or plugin path
 	if err != nil {
 		return nil, fmt.Errorf("open checksum manifest %s: %w", path, err)
 	}
@@ -296,7 +298,7 @@ func checkPermissions(dir, binPath string) error {
 }
 
 func hashFileSHA256(path string) (string, error) {
-	f, err := os.Open(path)
+	f, err := os.Open(path) //nolint:gosec // operator-chosen manifest or plugin path
 	if err != nil {
 		return "", fmt.Errorf("open plugin %s: %w", path, err)
 	}

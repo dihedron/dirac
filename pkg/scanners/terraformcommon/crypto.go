@@ -360,9 +360,10 @@ func CheckJSONDepth(data []byte, maxDepth int) error {
 				escaped = false
 				continue
 			}
-			if b == '\\' {
+			switch b {
+			case '\\':
 				escaped = true
-			} else if b == '"' {
+			case '"':
 				inStr = false
 			}
 			continue
