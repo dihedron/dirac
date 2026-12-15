@@ -15,6 +15,7 @@ import (
 
 	"github.com/dihedron/diraq/internal/cbom/cbomtest"
 	"github.com/dihedron/diraq/internal/engine"
+	"github.com/dihedron/diraq/internal/godeps/godepstest"
 	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 )
 
@@ -392,5 +393,150 @@ func TestOversizedSingleFileTargetLogsWarning(t *testing.T) {
 		if !strings.Contains(gotLog, want) {
 			t.Errorf("warning log %q missing %q", gotLog, want)
 		}
+	}
+}
+
+// goFake is a "go" scanner that reports one asset per file scanned.
+func goFake() *fakeScanner {
+	return &fakeScanner{meta: &scannerv1.DescribeResponse{Id: "go", Name: "diraq-scanner-go", Version: "1.0.0", Extensions: []string{".go"}}}
+}
+
+func depEnv(t *testing.T, f godepstest.Fixture) {
+	t.Setenv("GOMODCACHE", f.Cache)
+	t.Setenv("GOPROXY", "file://"+f.Proxy)
+	t.Setenv("GOSUMDB", "off")
+	t.Setenv("GOFLAGS", "")
+}
+
+func runDeps(t *testing.T, f godepstest.Fixture, cfg engine.Config) (*engine.Result, *fakeScanner, error) {
+	t.Helper()
+	sc := goFake()
+	cfg.Scanners = []engine.ScannerClient{sc}
+	cfg.Logger = discardLogger()
+	cfg.Deterministic = true
+	res, err := engine.New(cfg).Run(context.Background(), []string{f.App})
+	return res, sc, err
+}
+
+func TestScanDependenciesTagsAndSeparatesFindings(t *testing.T) {
+	f := godepstest.New(t)
+	depEnv(t, f)
+
+	res, sc, err := runDeps(t, f, engine.Config{ScanDependencies: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cbomtest.ValidateJSON(res.CBOM); err != nil {
+		t.Fatalf("schema: %v", err)
+	}
+	seen := strings.Join(sc.seenPaths, " ")
+	for _, want := range []string{"main.go", "@deps/example.com/a@v1.0.0/a.go", "@deps/example.com/b@v1.0.0/b.go"} {
+		if !strings.Contains(seen, want) {
+			t.Fatalf("%s not scanned: %s", want, seen)
+		}
+	}
+	if strings.Contains(seen, "unused") || strings.Contains(seen, "_test.go") {
+		t.Fatalf("scanned what is not imported or a test: %s", seen)
+	}
+	out := string(res.CBOM)
+	for _, want := range []string{`"diraq:scope"`, `"dependency"`, `"example.com/b"`, `"v1.0.0"`, `"diraq:level"`, `"source"`} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("%s missing from the CBOM", want)
+		}
+	}
+	if res.FilesScanned != 1 {
+		t.Fatalf("FilesScanned %d: dependency files are not the target's", res.FilesScanned)
+	}
+	var summary bool
+	for _, d := range res.Diagnostics {
+		summary = summary || d.GetCode() == "DEP_SUMMARY"
+	}
+	if !summary {
+		t.Fatal("no DEP_SUMMARY diagnostic")
+	}
+	// the same package files are context for each other, never a real path
+	if strings.Contains(out, f.Cache) {
+		t.Fatal("the module cache path leaked into the CBOM")
+	}
+}
+
+func TestDependenciesOffByDefault(t *testing.T) {
+	f := godepstest.New(t)
+	depEnv(t, f)
+	_, sc, err := runDeps(t, f, engine.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(strings.Join(sc.seenPaths, " "), "@deps") {
+		t.Fatal("dependencies scanned without the flag")
+	}
+}
+
+func TestMissingDependenciesAreReportedAndFailOnError(t *testing.T) {
+	f := godepstest.New(t)
+	depEnv(t, f)
+	f.EmptyCache()
+	res, _, err := runDeps(t, f, engine.Config{ScanDependencies: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var skipped bool
+	for _, d := range res.Diagnostics {
+		skipped = skipped || strings.HasPrefix(d.GetCode(), "DEP_") && d.GetCode() != "DEP_SUMMARY"
+	}
+	if !skipped {
+		t.Fatalf("no diagnostic for the missing modules: %v", res.Diagnostics)
+	}
+	if _, _, err := runDeps(t, f, engine.Config{ScanDependencies: true, FailOnError: true}); err == nil {
+		t.Fatal("--fail-on-error did not fail")
+	}
+}
+
+func TestDownloadDependencies(t *testing.T) {
+	f := godepstest.New(t)
+	depEnv(t, f)
+	f.EmptyCache()
+	_, sc, err := runDeps(t, f, engine.Config{DownloadDependencies: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(strings.Join(sc.seenPaths, " "), "@deps/example.com/b@v1.0.0/b.go") {
+		t.Fatalf("not downloaded and scanned: %v", sc.seenPaths)
+	}
+}
+
+func TestDependencyBudget(t *testing.T) {
+	f := godepstest.New(t)
+	depEnv(t, f)
+	res, sc, err := runDeps(t, f, engine.Config{ScanDependencies: true, DependencyBudget: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(strings.Join(sc.seenPaths, " "), "@deps") {
+		t.Fatal("scanned past the budget")
+	}
+	var seen bool
+	for _, d := range res.Diagnostics {
+		seen = seen || d.GetCode() == "DEP_BUDGET_EXCEEDED"
+	}
+	if !seen {
+		t.Fatal("no DEP_BUDGET_EXCEEDED")
+	}
+}
+
+func TestDependenciesNeedTheGoScanner(t *testing.T) {
+	f := godepstest.New(t)
+	depEnv(t, f)
+	other := &fakeScanner{meta: &scannerv1.DescribeResponse{Id: "other", Extensions: []string{".none"}}}
+	res, err := engine.New(engine.Config{Scanners: []engine.ScannerClient{other}, ScanDependencies: true, Logger: discardLogger()}).Run(context.Background(), []string{f.App})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var seen bool
+	for _, d := range res.Diagnostics {
+		seen = seen || d.GetCode() == "DEP_NO_GO_SCANNER"
+	}
+	if !seen {
+		t.Fatalf("no DEP_NO_GO_SCANNER: %v", res.Diagnostics)
 	}
 }

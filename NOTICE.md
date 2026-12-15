@@ -22,4 +22,5 @@ Direct Go dependencies declared in `go.mod`:
 - `google.golang.org/protobuf` — BSD 3-Clause License
 - `gopkg.in/yaml.v3` — MIT / Apache License 2.0
 - `golang.org/x/crypto` — BSD 3-Clause License
+- `golang.org/x/mod` — BSD 3-Clause License
 - `github.com/santhosh-tekuri/jsonschema/v6` — Apache License 2.0 (tests)

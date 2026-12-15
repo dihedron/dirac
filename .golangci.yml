@@ -20,7 +20,7 @@ linters:
     rules:
       # tests read their own fixtures, write temporary files and use made-up
       # secrets
-      - path: _test\.go$
+      - path: (_test\.go|/godepstest/.*\.go)$
         linters:
           - gosec
           - errcheck

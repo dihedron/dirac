@@ -36,6 +36,9 @@ type Command struct {
 	FileTimeout            time.Duration `long:"file-timeout" default:"30s" description:"Per-file scan RPC timeout"`
 	Timeout                time.Duration `long:"timeout" default:"10m" description:"Overall scan timeout"`
 	FailOnError            bool          `long:"fail-on-error" description:"Exit non-zero if any file fails to parse or scan"`
+	ScanDependencies       bool          `long:"scan-dependencies" env:"DIRAQ_SCAN_DEPENDENCIES" description:"Also scan the source of the Go packages the scanned modules import, transitively (vendor/ or the local module cache)"`
+	DownloadDependencies   bool          `long:"download-dependencies" env:"DIRAQ_DOWNLOAD_DEPENDENCIES" description:"Also download the Go modules missing from the module cache (implies --scan-dependencies; needs the go tool and network)"`
+	DependencyBudget       string        `long:"dependency-budget" default:"256MiB" description:"Maximum total size of dependency source read per scan"`
 	Compact                bool          `long:"compact" description:"Emit compact (non-indented) JSON"`
 	Deterministic          bool          `long:"deterministic" description:"Omit volatile timestamp and use deterministic serialNumber"`
 	Args                   struct {
@@ -53,6 +56,11 @@ func (c *Command) Execute(_ []string) error {
 	}
 	if maxBytes > maxScanFileSize {
 		return command.WrapExit(command.ExitUsage, fmt.Errorf("--max-file-size %s exceeds maximum supported limit of 60MiB (gRPC message ceiling is 64MiB)", c.MaxFileSize))
+	}
+
+	budget, err := command.ParseByteSize(c.DependencyBudget)
+	if err != nil {
+		return command.WrapExit(command.ExitUsage, fmt.Errorf("--dependency-budget: %w", err))
 	}
 
 	var allowlist []string
@@ -110,6 +118,10 @@ func (c *Command) Execute(_ []string) error {
 		Deterministic:  c.Deterministic,
 		Pretty:         !c.Compact,
 		Logger:         c.RT.Logger,
+
+		ScanDependencies:     c.ScanDependencies,
+		DownloadDependencies: c.DownloadDependencies,
+		DependencyBudget:     budget,
 	})
 
 	res, err := eng.Run(ctx, c.Args.Targets)

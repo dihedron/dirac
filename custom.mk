@@ -11,7 +11,7 @@ GOLANGCI_LINT_VERSION := 2.14
 MODULE := github.com/dihedron/diraq
 BIN_DIR := bin
 PLUGIN_DIR := $(BIN_DIR)/plugins
-SCANNERS := terraform-hcl terraform-plan terraform-state ansible go
+SCANNERS := terraform-hcl terraform-plan terraform-state ansible go go-modules
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo 0.0.0)
 LDFLAGS = -s -w \
@@ -90,7 +90,9 @@ bench: ## run the benchmarks
 	@go test -run '^$$' -bench=. -benchmem ./...
 
 .PHONY: manual
-manual: ## set the single release Manual into build/pdf/diraq-manual.pdf with aldvs (sources: docs/manual.adoc)
+manual: build/pdf/diraq-manual.pdf ## set the single release Manual into build/pdf/diraq-manual.pdf with aldvs (sources: docs/manual.adoc; the release workflow builds it with the aldvs GitHub Action first)
+
+build/pdf/diraq-manual.pdf: docs/manual.adoc
 	@mkdir -p build/pdf
 	aldvs document compile -f pdf -o build/pdf/diraq-manual.pdf docs/manual.adoc
 

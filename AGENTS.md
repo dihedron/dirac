@@ -31,11 +31,11 @@
 * **Logging:** Use structured logging (with `log/slog`) with contextual keys (`plugin_id`, `path`, `scanner`). Never log raw secrets, tokens, private keys, or PII.
 
 ## Project Structure Overview
-One module with the cryptographic asset scanner host CLI (`diraq`), the public plugin SDK (`pkg/pluginapi`), and five external `go-plugin` scanner binaries (`.specs/diraq-spec.md`).
+One module with the cryptographic asset scanner host CLI (`diraq`), the public plugin SDK (`pkg/pluginapi`), and six external `go-plugin` scanner binaries (`.specs/diraq-spec.md`).
 * `.specs/` — Approved design specifications (`diraq-spec.md`) and implementation plans (`diraq-plan.md`).
 * `proto/diraq/scanner/v1/` — Versioned gRPC/Protobuf plugin contract (`scanner.proto`).
 * `pkg/pluginapi/` — Public Go SDK: generated Protobuf/gRPC stubs, `go-plugin` handshake, and `Serve()` helper.
-* `pkg/scanners/` — Pure-Go scanner implementations (`terraformcommon`, `terraformhcl`, `terraformplan`, `terraformstate`, `ansible`, `golang`).
+* `pkg/scanners/` — Pure-Go scanner implementations (`terraformcommon`, `terraformhcl`, `terraformplan`, `terraformstate`, `ansible`, `golang`, `gomodules`).
 * `cmd/diraq/` — Host CLI entry point (`main.go` and `cmd/diraq/command`).
 * `cmd/diraq-scanner-*/` — Thin external `go-plugin` binaries wrapping `pkg/scanners/*`.
 * `internal/command/` — CLI subcommands by object (`scan`, `plugin`, `completion`, `version`).

@@ -211,6 +211,10 @@ func TestScanCommandEndToEnd(t *testing.T) {
 	if badSize.ExitCode != 2 {
 		t.Fatalf("bad max-file-size exit = %d, want 2", badSize.ExitCode)
 	}
+	badBudget := clitest.Run(command.Execute, "scan", "--plugin-dir", pluginDir, "--dependency-budget", "lots", targetDir)
+	if badBudget.ExitCode != 2 || !strings.Contains(badBudget.Stderr, "--dependency-budget") {
+		t.Fatalf("bad dependency-budget = (%d, %q), want exit 2 naming the flag", badBudget.ExitCode, badBudget.Stderr)
+	}
 	overflowSize := clitest.Run(command.Execute, "scan", "--plugin-dir", pluginDir, "--max-file-size", "9000000000GiB", targetDir)
 	if overflowSize.ExitCode != 2 {
 		t.Fatalf("overflow max-file-size exit = %d, want 2 (stderr=%s)", overflowSize.ExitCode, overflowSize.Stderr)

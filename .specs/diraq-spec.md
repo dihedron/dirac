@@ -605,6 +605,8 @@ All five scanners are written in pure Go (`CGO_ENABLED=0`) and ship as separate 
 
 ### 8.5 Go Source Files (`diraq-scanner-go`)
 
+> **Go dependencies:** scanning the dependencies of Go code (a `go-modules` inventory scanner and host-side expansion of imported packages, `--scan-dependencies`, `--download-dependencies`) is specified in [diraq-go-dependencies.md](diraq-go-dependencies.md), with its own threat model (boundary B4, threats G1 to G9).
+
 - **Matches:** `*.go` (`requires_content_match: false`). Skips `*_test.go` unless `options["include_tests"] == "true"` (when included, tagged `diraq:scope=test`).
 - **Parser:** Go standard library `go/token`, `go/parser`, `go/ast`, `go/constant` (pure Go, fast, exact line/offset/symbol positions). Parses sibling package `.go` files passed in `ScanRequest.context_files` to build a package-local constant table.
 - **Detection Targets:**
