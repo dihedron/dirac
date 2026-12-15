@@ -204,3 +204,24 @@ func FuzzDecodePackages(f *testing.F) {
 		_, _ = decodePackages(strings.NewReader(s), 100)
 	})
 }
+
+// BenchmarkResolve500Packages resolves the graph of an app that imports 500
+// packages of one module from the module cache, and reads their files.
+func BenchmarkResolve500Packages(b *testing.B) {
+	f := godepstest.NewBig(b, 500)
+	o := Options{Environ: f.Env(false), Roots: []string{f.App}}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		r, err := NewResolver(context.Background(), o) // a resolver keeps the budget of one scan
+		if err != nil {
+			b.Fatal(err)
+		}
+		res, err := r.Resolve(context.Background(), f.App, "go.mod")
+		if err != nil {
+			b.Fatal(err)
+		}
+		if len(res.Files) != 500 {
+			b.Fatalf("%d files: %v", len(res.Files), res.Diagnostics)
+		}
+	}
+}
