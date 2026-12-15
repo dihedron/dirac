@@ -40,7 +40,7 @@ func walkTargets(targets []string, opts walkOptions) ([]discoveredFile, string, 
 		opts.maxFileSize = defaultMaxSize
 	}
 	var all []discoveredFile
-	targetName := "dirac-target"
+	targetName := "diraq-target"
 	if len(targets) == 1 {
 		if abs, err := filepath.Abs(targets[0]); err == nil {
 			targetName = filepath.Base(abs)

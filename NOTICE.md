@@ -1,6 +1,6 @@
 # NOTICE
 
-This product (`dirac`) includes or depends on third-party software and schema files listed below.
+This product (`diraq`) includes or depends on third-party software and schema files listed below.
 
 ## CycloneDX JSON Schemas
 

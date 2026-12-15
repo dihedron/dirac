@@ -1,4 +1,4 @@
-= Dirac Reference Manual
+= Diraq Reference Manual
 Andrea Funtò <dihedron.dev@gmail.com>
 v0.1.0, 2026-12-14
 :doctype: book
@@ -11,22 +11,22 @@ v0.1.0, 2026-12-14
 [preface]
 == About This Manual
 
-This single reference manual covers installation, command-line operation, system architecture, security threat modeling, scanner detection rules, and the Go plugin SDK (`pkg/pluginapi`) for **Dirac**, a pure-Go (`CGO_ENABLED=0`) cryptographic asset scanner that produces standards-compliant **CycloneDX 1.7 JSON** Cryptography Bills of Materials (CBOMs).
+This single reference manual covers installation, command-line operation, system architecture, security threat modeling, scanner detection rules, and the Go plugin SDK (`pkg/pluginapi`) for **Diraq**, a pure-Go (`CGO_ENABLED=0`) cryptographic asset scanner that produces standards-compliant **CycloneDX 1.7 JSON** Cryptography Bills of Materials (CBOMs).
 
 == Setup and Installation
 
 === System Requirements
 
 * **Supported platforms:** Linux, macOS, and Windows (`amd64` and `arm64`).
-* **Runtime dependencies:** None. Both `dirac` and all five `dirac-scanner-*` plugins are statically compiled Go binaries built with `CGO_ENABLED=0`.
-* **Build-from-source requirements:** Go 1.27+, `make`, and `protoc` (only required if regenerating `proto/dirac/scanner/v1/scanner.proto`).
+* **Runtime dependencies:** None. Both `diraq` and all five `diraq-scanner-*` plugins are statically compiled Go binaries built with `CGO_ENABLED=0`.
+* **Build-from-source requirements:** Go 1.27+, `make`, and `protoc` (only required if regenerating `proto/diraq/scanner/v1/scanner.proto`).
 
 === Installing from Release Archives or Packages
 
 Release archives (`tar.gz` on Linux/macOS, `zip` on Windows) and native packages (`.deb`, `.rpm`, `.apk`) ship the host binary alongside the five scanner plugins and their signed `checksums.sha256` manifest:
 
-* Host CLI binary: `dirac` (or `/usr/bin/dirac` in OS packages)
-* Scanner plugins directory: `plugins/` next to `dirac` (or `/usr/lib/dirac/plugins/` in OS packages)
+* Host CLI binary: `diraq` (or `/usr/bin/diraq` in OS packages)
+* Scanner plugins directory: `plugins/` next to `diraq` (or `/usr/lib/diraq/plugins/` in OS packages)
 * Plugin integrity manifest: `plugins/checksums.sha256`
 * Shell completions: `completions/` (`bash`, `zsh`, `fish`, `powershell`)
 
@@ -34,26 +34,26 @@ Release archives (`tar.gz` on Linux/macOS, `zip` on Windows) and native packages
 
 [source,bash]
 ----
-git clone https://github.com/dihedron/dirac.git
-cd dirac
+git clone https://github.com/dihedron/diraq.git
+cd diraq
 make compile
-./bin/dirac plugin verify --plugin-dir bin/plugins
+./bin/diraq plugin verify --plugin-dir bin/plugins
 ----
 
-`make compile` runs `gofmt`, `go vet`, `golangci-lint`, builds `bin/dirac` and all five `bin/plugins/dirac-scanner-*` binaries with `CGO_ENABLED=0`, sets `0755` permissions, and writes `bin/plugins/checksums.sha256`.
+`make compile` runs `gofmt`, `go vet`, `golangci-lint`, builds `bin/diraq` and all five `bin/plugins/diraq-scanner-*` binaries with `CGO_ENABLED=0`, sets `0755` permissions, and writes `bin/plugins/checksums.sha256`.
 
 === Plugin Discovery Order
 
-When `--plugin-dir` is not explicitly restricted, `dirac` discovers `dirac-scanner-<id>` binaries in the following precedence order (first match per `<id>` wins; duplicate IDs in the same directory fail fast with exit code `2`):
+When `--plugin-dir` is not explicitly restricted, `diraq` discovers `diraq-scanner-<id>` binaries in the following precedence order (first match per `<id>` wins; duplicate IDs in the same directory fail fast with exit code `2`):
 
 . Directories passed via repeatable `--plugin-dir` flags (in CLI order).
-. Path-list entries in the `DIRAC_PLUGIN_DIR` environment variable.
+. Path-list entries in the `DIRAQ_PLUGIN_DIR` environment variable.
 . `<executable_dir>/plugins` and `<executable_dir>`.
-. `$XDG_DATA_HOME/dirac/plugins` (or `~/.local/share/dirac/plugins`).
+. `$XDG_DATA_HOME/diraq/plugins` (or `~/.local/share/diraq/plugins`).
 
 == Command-Line Operation
 
-Dirac follows the `dirac <object> <verb>` command convention powered by `github.com/jessevdk/go-flags`.
+Diraq follows the `diraq <object> <verb>` command convention powered by `github.com/jessevdk/go-flags`.
 
 === Global Flags
 
@@ -62,12 +62,12 @@ Dirac follows the `dirac <object> <verb>` command convention powered by `github.
 | Flag | Env Var | Default | Description
 
 | `--log-level`
-| `DIRAC_LOG_LEVEL`
+| `DIRAQ_LOG_LEVEL`
 | `warn`
 | Structured log verbosity (`debug`, `info`, `warn`, `error`) written to stderr.
 
 | `--log-format`
-| `DIRAC_LOG_FORMAT`
+| `DIRAQ_LOG_FORMAT`
 | `text`
 | Log encoding (`text` or `json`).
 
@@ -77,14 +77,14 @@ Dirac follows the `dirac <object> <verb>` command convention powered by `github.
 | Suppress non-error stderr output.
 |===
 
-=== `dirac scan`
+=== `diraq scan`
 
 Scans one or more files or directories and emits a CycloneDX 1.7 JSON CBOM.
 
 [source,bash]
 ----
-dirac scan --plugin-dir ./bin/plugins --output cbom.cdx.json ./my-repo
-dirac scan --plugin-dir ./bin/plugins --scanners terraform-hcl,go --deterministic -o - ./my-repo
+diraq scan --plugin-dir ./bin/plugins --output cbom.cdx.json ./my-repo
+diraq scan --plugin-dir ./bin/plugins --scanners terraform-hcl,go --deterministic -o - ./my-repo
 ----
 
 [cols="2,2,1,4",options="header"]
@@ -92,17 +92,17 @@ dirac scan --plugin-dir ./bin/plugins --scanners terraform-hcl,go --deterministi
 | Flag | Env Var | Default | Description
 
 | `-o`, `--output`
-| `DIRAC_OUTPUT`
+| `DIRAQ_OUTPUT`
 | `-`
 | Output CBOM path (`-` writes to stdout; file writes are atomic temp-file + rename with `0600` mode).
 
 | `--plugin-dir`
-| `DIRAC_PLUGIN_DIR`
+| `DIRAQ_PLUGIN_DIR`
 | *(auto)*
-| Repeatable directory containing `dirac-scanner-*` binaries.
+| Repeatable directory containing `diraq-scanner-*` binaries.
 
 | `--plugin-checksums`
-| `DIRAC_PLUGIN_CHECKSUMS`
+| `DIRAQ_PLUGIN_CHECKSUMS`
 | *(auto)*
 | Explicit SHA-256 manifest (`sha256sum` format). Auto-loads `checksums.sha256` per plugin directory if omitted. A manifest that exists but cannot be read or parsed is a verification failure (exit `3`), even with `--allow-unverified-plugins`.
 
@@ -112,7 +112,7 @@ dirac scan --plugin-dir ./bin/plugins --scanners terraform-hcl,go --deterministi
 | Opt-in override allowing execution without a checksum manifest (logs a warning).
 
 | `--scanners`
-| `DIRAC_SCANNERS`
+| `DIRAQ_SCANNERS`
 | *(all)*
 | Comma-separated allowlist of scanner IDs (`terraform-hcl,terraform-plan,terraform-state,ansible,go`). An ID that matches no discovered plugin is an error (exit `2`).
 
@@ -129,7 +129,7 @@ dirac scan --plugin-dir ./bin/plugins --scanners terraform-hcl,go --deterministi
 | `--include-tests`
 |
 | `false`
-| Include test source files such as `*_test.go` (tagged with `dirac:scope=test`).
+| Include test source files such as `*_test.go` (tagged with `diraq:scope=test`).
 
 | `--follow-symlinks`
 |
@@ -174,16 +174,16 @@ dirac scan --plugin-dir ./bin/plugins --scanners terraform-hcl,go --deterministi
 
 With several targets, each location starts with the name of its target directory (for a file target, its parent), followed by `-2`, `-3` and so on when names repeat.
 
-=== `dirac plugin <verb>`
+=== `diraq plugin <verb>`
 
-* `dirac plugin list [--plugin-dir <dir>] [--json]` — Lists discovered plugins, verification status (`verified`, `unverified`, `failed`), binary path, and SHA-256 digest.
-* `dirac plugin info <id> [--plugin-dir <dir>] [--json]` — Launches the verified plugin, calls `Describe()`, and displays capabilities, extensions, globs, and SHA-256 digest.
-* `dirac plugin verify [<id>] [--plugin-dir <dir>] [--plugin-checksums <file>]` — Verifies Unix permissions, SHA-256 checksums, `AutoMTLS` gRPC handshake, and `Health()` RPC. Exits `3` on any verification failure.
+* `diraq plugin list [--plugin-dir <dir>] [--json]` — Lists discovered plugins, verification status (`verified`, `unverified`, `failed`), binary path, and SHA-256 digest.
+* `diraq plugin info <id> [--plugin-dir <dir>] [--json]` — Launches the verified plugin, calls `Describe()`, and displays capabilities, extensions, globs, and SHA-256 digest.
+* `diraq plugin verify [<id>] [--plugin-dir <dir>] [--plugin-checksums <file>]` — Verifies Unix permissions, SHA-256 checksums, `AutoMTLS` gRPC handshake, and `Health()` RPC. Exits `3` on any verification failure.
 
-=== `dirac version` and `dirac completion`
+=== `diraq version` and `diraq completion`
 
-* `dirac version` prints the compact one-line version; `dirac version --verbose` prints version, git commit, build timestamp, Go toolchain, OS/arch, license, author, and packaging environment.
-* `dirac completion <bash|zsh|fish|powershell>` prints shell completion scripts to stdout.
+* `diraq version` prints the compact one-line version; `diraq version --verbose` prints version, git commit, build timestamp, Go toolchain, OS/arch, license, author, and packaging environment.
+* `diraq completion <bash|zsh|fish|powershell>` prints shell completion scripts to stdout.
 
 === Exit Codes
 
@@ -201,11 +201,11 @@ With several targets, each location starts with the name of its target directory
 
 === System Pipeline
 
-Dirac separates file traversal, trust verification, scrubbing, and CBOM assembly in the host CLI from language-specific parsing inside out-of-process `go-plugin` binaries:
+Diraq separates file traversal, trust verification, scrubbing, and CBOM assembly in the host CLI from language-specific parsing inside out-of-process `go-plugin` binaries:
 
 [source,text]
 ----
-[dirac CLI (go-flags)]
+[diraq CLI (go-flags)]
         |
         v
 [Scan Engine (internal/engine)] ---> Safe File Walker (binary sniff, .gitignore, symlink guard)
@@ -214,11 +214,11 @@ Dirac separates file traversal, trust verification, scrubbing, and CBOM assembly
         v
 [Plugin Host (internal/pluginhost)] -- SHA-256 SecureConfig + SkipHostEnv + AutoMTLS gRPC
         |
-        +---> dirac-scanner-terraform-hcl   (hcl/v2 + var/local folding)
-        +---> dirac-scanner-terraform-plan  (encoding/json + depth guard)
-        +---> dirac-scanner-terraform-state (State v4 + show-json + X.509/SSH parse)
-        +---> dirac-scanner-ansible         (yaml.v3 + Vault + INI + Python lexical)
-        +---> dirac-scanner-go              (go/ast + sibling package constant folding)
+        +---> diraq-scanner-terraform-hcl   (hcl/v2 + var/local folding)
+        +---> diraq-scanner-terraform-plan  (encoding/json + depth guard)
+        +---> diraq-scanner-terraform-state (State v4 + show-json + X.509/SSH parse)
+        +---> diraq-scanner-ansible         (yaml.v3 + Vault + INI + Python lexical)
+        +---> diraq-scanner-go              (go/ast + sibling package constant folding)
         |
         v
 [Defense-in-Depth Redaction (internal/redaction)] -- Strips private keys, blobs, secrets
@@ -232,16 +232,16 @@ Dirac separates file traversal, trust verification, scrubbing, and CBOM assembly
 
 === CycloneDX 1.7 CBOM Data Model
 
-Dirac emits CycloneDX 1.7 JSON (`$schema: http://cyclonedx.org/schema/bom-1.7.schema.json`) using `cyclonedx-go` (`SpecVersion1_7`).
+Diraq emits CycloneDX 1.7 JSON (`$schema: http://cyclonedx.org/schema/bom-1.7.schema.json`) using `cyclonedx-go` (`SpecVersion1_7`).
 
-`dirac` does not validate its output at run time: the test suite checks the CBOMs of its fixtures against the CycloneDX 1.7 schema. Values sent by third-party plugins are not all checked, so if you use such plugins, or your pipeline needs the guarantee, validate the CBOM with a CycloneDX 1.7 schema validator.
+`diraq` does not validate its output at run time: the test suite checks the CBOMs of its fixtures against the CycloneDX 1.7 schema. Values sent by third-party plugins are not all checked, so if you use such plugins, or your pipeline needs the guarantee, validate the CBOM with a CycloneDX 1.7 schema validator.
 
 The data model is:
 
 * **Components:** Every finding becomes a `cryptographic-asset` component with a deterministic canonical `bom-ref` (`crypto:alg:...`, `crypto:proto:...`, `crypto:cert:...`, `crypto:mat:...`).
 * **CycloneDX 1.7 Fields:** Uses `ellipticCurve` (from `cryptography-defs.schema.json` `ellipticCurvesEnum`, e.g., `nist/P-256`, `other/Ed25519`), `algorithmFamily` (`algorithmFamiliesEnum`), `certificateFileExtension`, `fingerprint` (`SHA-256`), and `relatedCryptographicAssets`.
 * **Built-in Cryptography Registry (`internal/cbom/registry`):** Uniformly enriches missing OIDs, `classicalSecurityLevel`, and `nistQuantumSecurityLevel` (including `0` for quantum-vulnerable RSA/ECDSA/Ed25519 and NIST categories `1`–`5` for `ML-KEM`, `ML-DSA`, `AES`, `SHA-2`, `SHA-3`).
-* **Evidence & Provenance:** File paths, line numbers, offsets, symbols, and scrubbed `additionalContext` (capped at 256 bytes) are stored in `component.evidence.occurrences[]`. Scanner provenance and resource metadata are stored in `component.properties[]` under the `dirac:` namespace.
+* **Evidence & Provenance:** File paths, line numbers, offsets, symbols, and scrubbed `additionalContext` (capped at 256 bytes) are stored in `component.evidence.occurrences[]`. Scanner provenance and resource metadata are stored in `component.properties[]` under the `diraq:` namespace.
 * **Dependency Graph:** Top-level `dependencies[]` links `target-root` to all discovered assets, certificates to their signature algorithms and public keys, and key material to its algorithms.
 
 [%landscape]
@@ -261,7 +261,7 @@ The data model is:
 | `terraform-plan`
 | `*.json` (content-matched plan JSON)
 | `encoding/json` + depth guard (64)
-| Fully resolved values in `planned_values.root_module` (recursing `child_modules`) and `resource_changes[].change.after`; records `dirac:tf.action` (`create`/`update`/`replace`/`no-op`).
+| Fully resolved values in `planned_values.root_module` (recursing `child_modules`) and `resource_changes[].change.after`; records `diraq:tf.action` (`create`/`update`/`replace`/`no-op`).
 | Strips every attribute flagged in `after_sensitive` and every key matching the sensitive-attribute blocklist.
 
 | `terraform-state`
@@ -293,9 +293,9 @@ The data model is:
 
 | **T1**
 | Tampering / EoP
-| Malicious or tampered `dirac-scanner-*` binary executed by host.
+| Malicious or tampered `diraq-scanner-*` binary executed by host.
 | Critical
-| SHA-256 verification via `go-plugin` `SecureConfig` before `exec`; unverified plugins rejected by default unless `--allow-unverified-plugins`; world-writable binaries/dirs rejected on Unix; `--scanners` allowlist; `dirac plugin verify`.
+| SHA-256 verification via `go-plugin` `SecureConfig` before `exec`; unverified plugins rejected by default unless `--allow-unverified-plugins`; world-writable binaries/dirs rejected on Unix; `--scanners` allowlist; `diraq plugin verify`.
 
 | **T2**
 | Information Disclosure
@@ -319,7 +319,7 @@ The data model is:
 | Spoofing / Tampering
 | Local IPC snooping or hijacking on loopback gRPC port.
 | Medium
-| `AutoMTLS: true` ephemeral per-session mutual TLS certificates and `DIRAC_PLUGIN` magic cookie handshake.
+| `AutoMTLS: true` ephemeral per-session mutual TLS certificates and `DIRAQ_PLUGIN` magic cookie handshake.
 
 | **T6**
 | Tampering
@@ -338,15 +338,15 @@ The data model is:
 <<<
 == Plugin SDK and Library (`pkg/pluginapi`)
 
-Dirac exposes a public, versioned Go SDK in `github.com/dihedron/dirac/pkg/pluginapi` backed by `proto/dirac/scanner/v1/scanner.proto`.
+Diraq exposes a public, versioned Go SDK in `github.com/dihedron/diraq/pkg/pluginapi` backed by `proto/diraq/scanner/v1/scanner.proto`.
 
 === Handshake and Wire Protocol
 
 * **Protocol:** HashiCorp `go-plugin` over gRPC (`ProtocolVersion = 1`, `PluginName = "scanner"`).
-* **Magic Cookie:** `DIRAC_PLUGIN=dirac-scanner-v1`.
+* **Magic Cookie:** `DIRAQ_PLUGIN=diraq-scanner-v1`.
 * **Transport Security:** `AutoMTLS: true` (ephemeral mutual TLS negotiated automatically by `go-plugin`).
 * **Message Limits:** 64 MiB max send/receive message size (`pluginapi.MaxMessageSize`). `--max-file-size` stops at 60 MiB to fit the request. A response is not limited: if it exceeds the ceiling, that file fails with `ResourceExhausted`.
-* **RPC Service (`dirac.scanner.v1.ScannerService`):**
+* **RPC Service (`diraq.scanner.v1.ScannerService`):**
   * `Describe(DescribeRequest) -> DescribeResponse`
   * `Match(MatchRequest) -> MatchResponse`
   * `Scan(ScanRequest) -> ScanResponse`
@@ -363,8 +363,8 @@ package main
 import (
     "context"
 
-    "github.com/dihedron/dirac/pkg/pluginapi"
-    "github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+    "github.com/dihedron/diraq/pkg/pluginapi"
+    "github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 )
 
 type myScanner struct{}
@@ -372,7 +372,7 @@ type myScanner struct{}
 func (s *myScanner) Describe(_ context.Context, _ *scannerv1.DescribeRequest) (*scannerv1.DescribeResponse, error) {
     return &scannerv1.DescribeResponse{
         Id:         "custom",
-        Name:       "dirac-scanner-custom",
+        Name:       "diraq-scanner-custom",
         Version:    "0.1.0",
         Extensions: []string{".conf"},
     }, nil
@@ -395,14 +395,14 @@ func main() {
 }
 ----
 
-Compile the binary as `dirac-scanner-custom` (`CGO_ENABLED=0`), place it in a plugin directory, update `checksums.sha256` with `sha256sum dirac-scanner-* > checksums.sha256`, and verify with `dirac plugin verify custom`.
+Compile the binary as `diraq-scanner-custom` (`CGO_ENABLED=0`), place it in a plugin directory, update `checksums.sha256` with `sha256sum diraq-scanner-* > checksums.sha256`, and verify with `diraq plugin verify custom`.
 
 === Authoring Non-Go Plugins (Phase 2 Roadmap)
 
-Because Dirac communicates exclusively over gRPC using `proto/dirac/scanner/v1/scanner.proto`, future scanners for **Java** (JavaParser/JDT), **JavaScript/TypeScript** (TypeScript Compiler API/OXC), and **Python** (stdlib `ast`) can be implemented in their native runtimes without modifying `dirac`:
+Because Diraq communicates exclusively over gRPC using `proto/diraq/scanner/v1/scanner.proto`, future scanners for **Java** (JavaParser/JDT), **JavaScript/TypeScript** (TypeScript Compiler API/OXC), and **Python** (stdlib `ast`) can be implemented in their native runtimes without modifying `diraq`:
 
-. Generate gRPC server stubs from `proto/dirac/scanner/v1/scanner.proto` in the target language.
-. Verify the `DIRAC_PLUGIN=dirac-scanner-v1` environment variable on startup.
+. Generate gRPC server stubs from `proto/diraq/scanner/v1/scanner.proto` in the target language.
+. Verify the `DIRAQ_PLUGIN=diraq-scanner-v1` environment variable on startup.
 . Serve `ScannerService` and `grpc.health.v1.Health` on a localhost ephemeral port (honoring `PLUGIN_CLIENT_CERT` for `AutoMTLS`).
 . Print the `go-plugin` handshake line `1|1|tcp|127.0.0.1:<port>|grpc|<base64-server-cert>` to stdout and flush immediately; write all logs strictly to stderr.
 
@@ -418,4 +418,4 @@ Measured on `linux/amd64` (AMD Ryzen 7 8745HS):
 === Fuzzing and Overnight Lab Testing
 
 * Six Go fuzz targets (`FuzzRedactionFilter`, `FuzzTerraformHCLScan`, `FuzzTerraformPlanScan`, `FuzzTerraformStateScan`, `FuzzAnsibleScan`, `FuzzGoScan`) are executed via `make fuzz`.
-* Pre-release soak and chaos testing (100k+ file multi-repo corpus, random plugin `SIGKILL` chaos, 30-minute per-target fuzzing) is documented in `.specs/dirac-lab-plan.md` for unattended overnight execution.
+* Pre-release soak and chaos testing (100k+ file multi-repo corpus, random plugin `SIGKILL` chaos, 30-minute per-target fuzzing) is documented in `.specs/diraq-lab-plan.md` for unattended overnight execution.

@@ -1,12 +1,12 @@
 // Package pluginapi defines the public Go SDK and HashiCorp go-plugin gRPC
-// wiring for Dirac scanner plugins.
+// wiring for Diraq scanner plugins.
 package pluginapi
 
 import (
 	"context"
 	"fmt"
 
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 	"github.com/hashicorp/go-plugin"
 	"google.golang.org/grpc"
 )
@@ -25,8 +25,8 @@ const (
 // Handshake is the shared HashiCorp go-plugin handshake configuration.
 var Handshake = plugin.HandshakeConfig{
 	ProtocolVersion:  ProtocolVersion,
-	MagicCookieKey:   "DIRAC_PLUGIN",
-	MagicCookieValue: "dirac-scanner-v1",
+	MagicCookieKey:   "DIRAQ_PLUGIN",
+	MagicCookieValue: "diraq-scanner-v1",
 }
 
 // Scanner is the Go interface implemented by scanner plugins and exposed to the
@@ -58,7 +58,7 @@ func (p *ScannerGRPCPlugin) GRPCClient(_ context.Context, _ *plugin.GRPCBroker, 
 	return &grpcClient{client: scannerv1.NewScannerServiceClient(c)}, nil
 }
 
-// NewGRPCServer builds a gRPC server configured with Dirac's message limits.
+// NewGRPCServer builds a gRPC server configured with Diraq's message limits.
 func NewGRPCServer(opts []grpc.ServerOption) *grpc.Server {
 	combined := make([]grpc.ServerOption, 0, len(opts)+2)
 	combined = append(combined,

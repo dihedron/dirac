@@ -31,13 +31,13 @@
 * **Logging:** Use structured logging (with `log/slog`) with contextual keys (`plugin_id`, `path`, `scanner`). Never log raw secrets, tokens, private keys, or PII.
 
 ## Project Structure Overview
-One module with the cryptographic asset scanner host CLI (`dirac`), the public plugin SDK (`pkg/pluginapi`), and five external `go-plugin` scanner binaries (`.specs/dirac-spec.md`).
-* `.specs/` — Approved design specifications (`dirac-spec.md`) and implementation plans (`dirac-plan.md`).
-* `proto/dirac/scanner/v1/` — Versioned gRPC/Protobuf plugin contract (`scanner.proto`).
+One module with the cryptographic asset scanner host CLI (`diraq`), the public plugin SDK (`pkg/pluginapi`), and five external `go-plugin` scanner binaries (`.specs/diraq-spec.md`).
+* `.specs/` — Approved design specifications (`diraq-spec.md`) and implementation plans (`diraq-plan.md`).
+* `proto/diraq/scanner/v1/` — Versioned gRPC/Protobuf plugin contract (`scanner.proto`).
 * `pkg/pluginapi/` — Public Go SDK: generated Protobuf/gRPC stubs, `go-plugin` handshake, and `Serve()` helper.
 * `pkg/scanners/` — Pure-Go scanner implementations (`terraformcommon`, `terraformhcl`, `terraformplan`, `terraformstate`, `ansible`, `golang`).
-* `cmd/dirac/` — Host CLI entry point (`main.go` and `cmd/dirac/command`).
-* `cmd/dirac-scanner-*/` — Thin external `go-plugin` binaries wrapping `pkg/scanners/*`.
+* `cmd/diraq/` — Host CLI entry point (`main.go` and `cmd/diraq/command`).
+* `cmd/diraq-scanner-*/` — Thin external `go-plugin` binaries wrapping `pkg/scanners/*`.
 * `internal/command/` — CLI subcommands by object (`scan`, `plugin`, `completion`, `version`).
 * `internal/cli/clitest/` — CLI test harness.
 * `internal/engine/` — Safe directory walking, routing, context attachment, and concurrent orchestration.
@@ -52,11 +52,11 @@ One module with the cryptographic asset scanner host CLI (`dirac`), the public p
 * `licenses/` & `NOTICE.md` — Third-party licence attributions; keep current whenever third-party code or schemas are added.
 
 ## Command line
-This applies to any program under `cmd/` (`cmd/dirac` today). Commands live in `internal/command/<object>`, the root in `cmd/dirac/command`; tests use `internal/cli/clitest`.
+This applies to any program under `cmd/` (`cmd/diraq` today). Commands live in `internal/command/<object>`, the root in `cmd/diraq/command`; tests use `internal/cli/clitest`.
 Each application supports command line switches.
 The command line arguments parsing is based on `github.com/jessevdk/go-flags`. Where applicable, the command line follows the simple convention:
 ```bash
-$> dirac <object> <verb>
+$> diraq <object> <verb>
 ```
-where the `<object>` is the type of resource to act upon and `<verb>` is the action (e.g. `dirac plugin list`, `dirac plugin info`, `dirac plugin verify`).
+where the `<object>` is the type of resource to act upon and `<verb>` is the action (e.g. `diraq plugin list`, `diraq plugin info`, `diraq plugin verify`).
 All applications provide a `version` command with a one-liner compact mode and a verbose mode (`-v`/`--verbose`) providing application name, version, git commit, build time, Go version, OS/arch, license, author, and packaging environment.

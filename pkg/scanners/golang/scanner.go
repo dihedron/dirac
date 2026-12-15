@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
-	"github.com/dihedron/dirac/pkg/scanners/terraformcommon"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/terraformcommon"
 )
 
 // Scanner implements pluginapi.Scanner for Go source code (.go).
@@ -34,7 +34,7 @@ func New(version string) *Scanner {
 func (s *Scanner) Describe(_ context.Context, _ *scannerv1.DescribeRequest) (*scannerv1.DescribeResponse, error) {
 	return &scannerv1.DescribeResponse{
 		Id:                   "go",
-		Name:                 "dirac-scanner-go",
+		Name:                 "diraq-scanner-go",
 		Version:              s.version,
 		Description:          "Scans Go source files using go/ast with package constant folding for cryptographic assets",
 		Extensions:           []string{".go"},
@@ -142,7 +142,7 @@ func (c *scanCtx) addAsset(a *scannerv1.CryptoAsset) {
 		if a.Attributes == nil {
 			a.Attributes = make(map[string]string)
 		}
-		a.Attributes["dirac:scope"] = "test"
+		a.Attributes["diraq:scope"] = "test"
 	}
 	c.resp.Assets = append(c.resp.Assets, a)
 }

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/dihedron/dirac/internal/cbom"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/internal/cbom"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 )
 
 func benchmarkBuilder(b *testing.B, count int) {
@@ -13,7 +13,7 @@ func benchmarkBuilder(b *testing.B, count int) {
 	for i := 0; i < count; i++ {
 		results = append(results, cbom.ScannerResult{
 			ScannerID:      "go",
-			ScannerName:    "dirac-scanner-go",
+			ScannerName:    "diraq-scanner-go",
 			ScannerVersion: "0.1.0",
 			Response: &scannerv1.ScanResponse{
 				Assets: []*scannerv1.CryptoAsset{
@@ -43,7 +43,7 @@ func benchmarkBuilder(b *testing.B, count int) {
 	for range b.N {
 		builder := cbom.NewBuilder(cbom.Options{
 			TargetName:    "bench-repo",
-			DiracVersion:  "0.1.0",
+			DiraqVersion:  "0.1.0",
 			FilesScanned:  count,
 			Deterministic: true,
 			Pretty:        false,

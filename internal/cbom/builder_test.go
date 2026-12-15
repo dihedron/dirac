@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/dirac/internal/cbom"
-	"github.com/dihedron/dirac/internal/cbom/cbomtest"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/internal/cbom"
+	"github.com/dihedron/diraq/internal/cbom/cbomtest"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 )
 
 func int32Ptr(v int32) *int32 { return &v }
@@ -17,7 +17,7 @@ func sampleFindings() []cbom.ScannerResult {
 	return []cbom.ScannerResult{
 		{
 			ScannerID:      "terraform-hcl",
-			ScannerName:    "dirac-scanner-terraform-hcl",
+			ScannerName:    "diraq-scanner-terraform-hcl",
 			ScannerVersion: "0.1.0",
 			Response: &scannerv1.ScanResponse{
 				Assets: []*scannerv1.CryptoAsset{
@@ -45,7 +45,7 @@ func sampleFindings() []cbom.ScannerResult {
 						},
 						Confidence: scannerv1.Confidence_CONFIDENCE_HIGH,
 						Attributes: map[string]string{
-							"dirac:resource": "aws_kms_key.app",
+							"diraq:resource": "aws_kms_key.app",
 						},
 					},
 					{
@@ -138,7 +138,7 @@ func sampleFindings() []cbom.ScannerResult {
 		// Duplicate AES-256-GCM from a second scanner to verify deduplication & occurrence merging.
 		{
 			ScannerID:      "go",
-			ScannerName:    "dirac-scanner-go",
+			ScannerName:    "diraq-scanner-go",
 			ScannerVersion: "0.1.0",
 			Response: &scannerv1.ScanResponse{
 				Assets: []*scannerv1.CryptoAsset{
@@ -169,7 +169,7 @@ func sampleFindings() []cbom.ScannerResult {
 func TestBuilderProducesValidCycloneDX17(t *testing.T) {
 	b := cbom.NewBuilder(cbom.Options{
 		TargetName:    "example-repo",
-		DiracVersion:  "0.1.0",
+		DiraqVersion:  "0.1.0",
 		FilesScanned:  10,
 		FilesErrored:  0,
 		Deterministic: true,
@@ -245,7 +245,7 @@ func TestBuilderProducesValidCycloneDX17(t *testing.T) {
 	// Verify determinism: second build must be byte-for-byte identical.
 	b2 := cbom.NewBuilder(cbom.Options{
 		TargetName:    "example-repo",
-		DiracVersion:  "0.1.0",
+		DiraqVersion:  "0.1.0",
 		FilesScanned:  10,
 		FilesErrored:  0,
 		Deterministic: true,
@@ -268,7 +268,7 @@ func TestBuilderProducesValidCycloneDX17(t *testing.T) {
 func TestBuilderNonDeterministicHasTimestampAndUUID(t *testing.T) {
 	b := cbom.NewBuilder(cbom.Options{
 		TargetName:   "repo",
-		DiracVersion: "0.1.0",
+		DiraqVersion: "0.1.0",
 		Pretty:       false,
 	})
 	raw, err := b.EncodeJSON()
@@ -289,7 +289,7 @@ func TestBuilderNonDeterministicHasTimestampAndUUID(t *testing.T) {
 func TestDeduplicationExecutionEnvironmentAliasNamesAndOrderIndependence(t *testing.T) {
 	hwRes := cbom.ScannerResult{
 		ScannerID:      "terraform-hcl",
-		ScannerName:    "dirac-scanner-terraform-hcl",
+		ScannerName:    "diraq-scanner-terraform-hcl",
 		ScannerVersion: "0.1.0",
 		Response: &scannerv1.ScanResponse{
 			Assets: []*scannerv1.CryptoAsset{
@@ -337,7 +337,7 @@ func TestDeduplicationExecutionEnvironmentAliasNamesAndOrderIndependence(t *test
 
 	swRes := cbom.ScannerResult{
 		ScannerID:      "go",
-		ScannerName:    "dirac-scanner-go",
+		ScannerName:    "diraq-scanner-go",
 		ScannerVersion: "0.1.0",
 		Response: &scannerv1.ScanResponse{
 			Assets: []*scannerv1.CryptoAsset{
@@ -383,7 +383,7 @@ func TestDeduplicationExecutionEnvironmentAliasNamesAndOrderIndependence(t *test
 	}
 
 	build := func(order ...cbom.ScannerResult) []byte {
-		b := cbom.NewBuilder(cbom.Options{TargetName: "dedup", DiracVersion: "0.1.0", Deterministic: true})
+		b := cbom.NewBuilder(cbom.Options{TargetName: "dedup", DiraqVersion: "0.1.0", Deterministic: true})
 		for _, r := range order {
 			b.AddResult(r)
 		}
@@ -462,7 +462,7 @@ func TestDeduplicationKeepsUnrecognizedValuesDistinct(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			b := cbom.NewBuilder(cbom.Options{TargetName: "distinct", DiracVersion: "0.1.0", Deterministic: true})
+			b := cbom.NewBuilder(cbom.Options{TargetName: "distinct", DiraqVersion: "0.1.0", Deterministic: true})
 			b.AddResult(cbom.ScannerResult{ScannerID: "x", Response: &scannerv1.ScanResponse{Assets: []*scannerv1.CryptoAsset{
 				{LocalId: "a", Name: "first", AssetType: scannerv1.AssetType_ASSET_TYPE_ALGORITHM, Properties: &scannerv1.CryptoAsset_Algorithm{Algorithm: tc.a}},
 				{LocalId: "b", Name: "second", AssetType: scannerv1.AssetType_ASSET_TYPE_ALGORITHM, Properties: &scannerv1.CryptoAsset_Algorithm{Algorithm: tc.b}},
@@ -490,7 +490,7 @@ func TestNormalizePrimitiveAndExecutionEnvironment(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			b := cbom.NewBuilder(cbom.Options{TargetName: "norm", DiracVersion: "0.1.0", Deterministic: true})
+			b := cbom.NewBuilder(cbom.Options{TargetName: "norm", DiraqVersion: "0.1.0", Deterministic: true})
 			b.AddResult(cbom.ScannerResult{
 				ScannerID: "third-party",
 				Response: &scannerv1.ScanResponse{

@@ -3,10 +3,10 @@ package terraformcommon_test
 import (
 	"testing"
 
-	"github.com/dihedron/dirac/internal/cbom"
-	"github.com/dihedron/dirac/internal/cbom/cbomtest"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
-	"github.com/dihedron/dirac/pkg/scanners/terraformcommon"
+	"github.com/dihedron/diraq/internal/cbom"
+	"github.com/dihedron/diraq/internal/cbom/cbomtest"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/terraformcommon"
 )
 
 // Every KMS key spec must produce a CBOM that the CycloneDX schema accepts.
@@ -23,7 +23,7 @@ func TestAWSKMSSpecsProduceValidCBOM(t *testing.T) {
 				Line:       1,
 				Attributes: map[string]any{"customer_master_key_spec": spec, "key_usage": "SIGN_VERIFY"},
 			})
-			b := cbom.NewBuilder(cbom.Options{TargetName: "kms", DiracVersion: "0.1.0", Deterministic: true})
+			b := cbom.NewBuilder(cbom.Options{TargetName: "kms", DiraqVersion: "0.1.0", Deterministic: true})
 			b.AddResult(cbom.ScannerResult{ScannerID: "terraform-hcl", Response: &scannerv1.ScanResponse{Assets: assets, Relations: relations}})
 			raw, err := b.EncodeJSON()
 			if err != nil {

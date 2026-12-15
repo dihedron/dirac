@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        v3.21.12
-// source: dirac/scanner/v1/scanner.proto
+// source: diraq/scanner/v1/scanner.proto
 
 package scannerv1
 
@@ -60,11 +60,11 @@ func (x AssetType) String() string {
 }
 
 func (AssetType) Descriptor() protoreflect.EnumDescriptor {
-	return file_dirac_scanner_v1_scanner_proto_enumTypes[0].Descriptor()
+	return file_diraq_scanner_v1_scanner_proto_enumTypes[0].Descriptor()
 }
 
 func (AssetType) Type() protoreflect.EnumType {
-	return &file_dirac_scanner_v1_scanner_proto_enumTypes[0]
+	return &file_diraq_scanner_v1_scanner_proto_enumTypes[0]
 }
 
 func (x AssetType) Number() protoreflect.EnumNumber {
@@ -73,7 +73,7 @@ func (x AssetType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AssetType.Descriptor instead.
 func (AssetType) EnumDescriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{0}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{0}
 }
 
 type Confidence int32
@@ -112,11 +112,11 @@ func (x Confidence) String() string {
 }
 
 func (Confidence) Descriptor() protoreflect.EnumDescriptor {
-	return file_dirac_scanner_v1_scanner_proto_enumTypes[1].Descriptor()
+	return file_diraq_scanner_v1_scanner_proto_enumTypes[1].Descriptor()
 }
 
 func (Confidence) Type() protoreflect.EnumType {
-	return &file_dirac_scanner_v1_scanner_proto_enumTypes[1]
+	return &file_diraq_scanner_v1_scanner_proto_enumTypes[1]
 }
 
 func (x Confidence) Number() protoreflect.EnumNumber {
@@ -125,7 +125,7 @@ func (x Confidence) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Confidence.Descriptor instead.
 func (Confidence) EnumDescriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{1}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{1}
 }
 
 type RelationType int32
@@ -167,11 +167,11 @@ func (x RelationType) String() string {
 }
 
 func (RelationType) Descriptor() protoreflect.EnumDescriptor {
-	return file_dirac_scanner_v1_scanner_proto_enumTypes[2].Descriptor()
+	return file_diraq_scanner_v1_scanner_proto_enumTypes[2].Descriptor()
 }
 
 func (RelationType) Type() protoreflect.EnumType {
-	return &file_dirac_scanner_v1_scanner_proto_enumTypes[2]
+	return &file_diraq_scanner_v1_scanner_proto_enumTypes[2]
 }
 
 func (x RelationType) Number() protoreflect.EnumNumber {
@@ -180,7 +180,7 @@ func (x RelationType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RelationType.Descriptor instead.
 func (RelationType) EnumDescriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{2}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{2}
 }
 
 type Severity int32
@@ -219,11 +219,11 @@ func (x Severity) String() string {
 }
 
 func (Severity) Descriptor() protoreflect.EnumDescriptor {
-	return file_dirac_scanner_v1_scanner_proto_enumTypes[3].Descriptor()
+	return file_diraq_scanner_v1_scanner_proto_enumTypes[3].Descriptor()
 }
 
 func (Severity) Type() protoreflect.EnumType {
-	return &file_dirac_scanner_v1_scanner_proto_enumTypes[3]
+	return &file_diraq_scanner_v1_scanner_proto_enumTypes[3]
 }
 
 func (x Severity) Number() protoreflect.EnumNumber {
@@ -232,7 +232,7 @@ func (x Severity) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Severity.Descriptor instead.
 func (Severity) EnumDescriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{3}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{3}
 }
 
 type DescribeRequest struct {
@@ -243,7 +243,7 @@ type DescribeRequest struct {
 
 func (x *DescribeRequest) Reset() {
 	*x = DescribeRequest{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[0]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -255,7 +255,7 @@ func (x *DescribeRequest) String() string {
 func (*DescribeRequest) ProtoMessage() {}
 
 func (x *DescribeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[0]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -268,7 +268,7 @@ func (x *DescribeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DescribeRequest.ProtoReflect.Descriptor instead.
 func (*DescribeRequest) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{0}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{0}
 }
 
 type DescribeResponse struct {
@@ -288,7 +288,7 @@ type DescribeResponse struct {
 
 func (x *DescribeResponse) Reset() {
 	*x = DescribeResponse{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[1]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -300,7 +300,7 @@ func (x *DescribeResponse) String() string {
 func (*DescribeResponse) ProtoMessage() {}
 
 func (x *DescribeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[1]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -313,7 +313,7 @@ func (x *DescribeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DescribeResponse.ProtoReflect.Descriptor instead.
 func (*DescribeResponse) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{1}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *DescribeResponse) GetId() string {
@@ -390,7 +390,7 @@ type MatchRequest struct {
 
 func (x *MatchRequest) Reset() {
 	*x = MatchRequest{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[2]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -402,7 +402,7 @@ func (x *MatchRequest) String() string {
 func (*MatchRequest) ProtoMessage() {}
 
 func (x *MatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[2]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -415,7 +415,7 @@ func (x *MatchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchRequest.ProtoReflect.Descriptor instead.
 func (*MatchRequest) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{2}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *MatchRequest) GetRelativePath() string {
@@ -449,7 +449,7 @@ type MatchResponse struct {
 
 func (x *MatchResponse) Reset() {
 	*x = MatchResponse{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[3]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -461,7 +461,7 @@ func (x *MatchResponse) String() string {
 func (*MatchResponse) ProtoMessage() {}
 
 func (x *MatchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[3]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -474,7 +474,7 @@ func (x *MatchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchResponse.ProtoReflect.Descriptor instead.
 func (*MatchResponse) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{3}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *MatchResponse) GetMatched() bool {
@@ -503,7 +503,7 @@ type ScanRequest struct {
 
 func (x *ScanRequest) Reset() {
 	*x = ScanRequest{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[4]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -515,7 +515,7 @@ func (x *ScanRequest) String() string {
 func (*ScanRequest) ProtoMessage() {}
 
 func (x *ScanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[4]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -528,7 +528,7 @@ func (x *ScanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScanRequest.ProtoReflect.Descriptor instead.
 func (*ScanRequest) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{4}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ScanRequest) GetRelativePath() string {
@@ -569,7 +569,7 @@ type ContextFile struct {
 
 func (x *ContextFile) Reset() {
 	*x = ContextFile{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[5]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -581,7 +581,7 @@ func (x *ContextFile) String() string {
 func (*ContextFile) ProtoMessage() {}
 
 func (x *ContextFile) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[5]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -594,7 +594,7 @@ func (x *ContextFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContextFile.ProtoReflect.Descriptor instead.
 func (*ContextFile) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{5}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ContextFile) GetRelativePath() string {
@@ -622,7 +622,7 @@ type ScanResponse struct {
 
 func (x *ScanResponse) Reset() {
 	*x = ScanResponse{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[6]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -634,7 +634,7 @@ func (x *ScanResponse) String() string {
 func (*ScanResponse) ProtoMessage() {}
 
 func (x *ScanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[6]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -647,7 +647,7 @@ func (x *ScanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScanResponse.ProtoReflect.Descriptor instead.
 func (*ScanResponse) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{6}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ScanResponse) GetAssets() []*CryptoAsset {
@@ -675,7 +675,7 @@ type CryptoAsset struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	LocalId   string                 `protobuf:"bytes,1,opt,name=local_id,json=localId,proto3" json:"local_id,omitempty"` // Plugin-local ID for referencing in AssetRelation
 	Name      string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`                      // Canonical or descriptive name, e.g. "AES-256-GCM"
-	AssetType AssetType              `protobuf:"varint,3,opt,name=asset_type,json=assetType,proto3,enum=dirac.scanner.v1.AssetType" json:"asset_type,omitempty"`
+	AssetType AssetType              `protobuf:"varint,3,opt,name=asset_type,json=assetType,proto3,enum=diraq.scanner.v1.AssetType" json:"asset_type,omitempty"`
 	Oid       string                 `protobuf:"bytes,4,opt,name=oid,proto3" json:"oid,omitempty"` // Optional ASN.1 OID
 	// Types that are valid to be assigned to Properties:
 	//
@@ -685,15 +685,15 @@ type CryptoAsset struct {
 	//	*CryptoAsset_Material
 	Properties    isCryptoAsset_Properties `protobuf_oneof:"properties"`
 	Occurrences   []*Occurrence            `protobuf:"bytes,9,rep,name=occurrences,proto3" json:"occurrences,omitempty"`
-	Confidence    Confidence               `protobuf:"varint,10,opt,name=confidence,proto3,enum=dirac.scanner.v1.Confidence" json:"confidence,omitempty"`
-	Attributes    map[string]string        `protobuf:"bytes,11,rep,name=attributes,proto3" json:"attributes,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // Mapped to dirac:* CycloneDX properties
+	Confidence    Confidence               `protobuf:"varint,10,opt,name=confidence,proto3,enum=diraq.scanner.v1.Confidence" json:"confidence,omitempty"`
+	Attributes    map[string]string        `protobuf:"bytes,11,rep,name=attributes,proto3" json:"attributes,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // Mapped to diraq:* CycloneDX properties
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CryptoAsset) Reset() {
 	*x = CryptoAsset{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[7]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -705,7 +705,7 @@ func (x *CryptoAsset) String() string {
 func (*CryptoAsset) ProtoMessage() {}
 
 func (x *CryptoAsset) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[7]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -718,7 +718,7 @@ func (x *CryptoAsset) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CryptoAsset.ProtoReflect.Descriptor instead.
 func (*CryptoAsset) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{7}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CryptoAsset) GetLocalId() string {
@@ -860,7 +860,7 @@ type AlgorithmProperties struct {
 
 func (x *AlgorithmProperties) Reset() {
 	*x = AlgorithmProperties{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[8]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -872,7 +872,7 @@ func (x *AlgorithmProperties) String() string {
 func (*AlgorithmProperties) ProtoMessage() {}
 
 func (x *AlgorithmProperties) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[8]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -885,7 +885,7 @@ func (x *AlgorithmProperties) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AlgorithmProperties.ProtoReflect.Descriptor instead.
 func (*AlgorithmProperties) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{8}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *AlgorithmProperties) GetPrimitive() string {
@@ -982,7 +982,7 @@ type CertificateProperties struct {
 
 func (x *CertificateProperties) Reset() {
 	*x = CertificateProperties{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[9]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -994,7 +994,7 @@ func (x *CertificateProperties) String() string {
 func (*CertificateProperties) ProtoMessage() {}
 
 func (x *CertificateProperties) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[9]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1007,7 +1007,7 @@ func (x *CertificateProperties) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertificateProperties.ProtoReflect.Descriptor instead.
 func (*CertificateProperties) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{9}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CertificateProperties) GetSubjectName() string {
@@ -1086,7 +1086,7 @@ type ProtocolProperties struct {
 
 func (x *ProtocolProperties) Reset() {
 	*x = ProtocolProperties{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[10]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1098,7 +1098,7 @@ func (x *ProtocolProperties) String() string {
 func (*ProtocolProperties) ProtoMessage() {}
 
 func (x *ProtocolProperties) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[10]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1111,7 +1111,7 @@ func (x *ProtocolProperties) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProtocolProperties.ProtoReflect.Descriptor instead.
 func (*ProtocolProperties) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{10}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ProtocolProperties) GetType() string {
@@ -1160,7 +1160,7 @@ type CipherSuite struct {
 
 func (x *CipherSuite) Reset() {
 	*x = CipherSuite{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[11]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1172,7 +1172,7 @@ func (x *CipherSuite) String() string {
 func (*CipherSuite) ProtoMessage() {}
 
 func (x *CipherSuite) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[11]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1185,7 +1185,7 @@ func (x *CipherSuite) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CipherSuite.ProtoReflect.Descriptor instead.
 func (*CipherSuite) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{11}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CipherSuite) GetName() string {
@@ -1225,7 +1225,7 @@ type RelatedCryptoMaterialProperties struct {
 
 func (x *RelatedCryptoMaterialProperties) Reset() {
 	*x = RelatedCryptoMaterialProperties{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[12]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1237,7 +1237,7 @@ func (x *RelatedCryptoMaterialProperties) String() string {
 func (*RelatedCryptoMaterialProperties) ProtoMessage() {}
 
 func (x *RelatedCryptoMaterialProperties) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[12]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1250,7 +1250,7 @@ func (x *RelatedCryptoMaterialProperties) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelatedCryptoMaterialProperties.ProtoReflect.Descriptor instead.
 func (*RelatedCryptoMaterialProperties) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{12}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *RelatedCryptoMaterialProperties) GetType() string {
@@ -1322,7 +1322,7 @@ type Occurrence struct {
 
 func (x *Occurrence) Reset() {
 	*x = Occurrence{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[13]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1334,7 +1334,7 @@ func (x *Occurrence) String() string {
 func (*Occurrence) ProtoMessage() {}
 
 func (x *Occurrence) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[13]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1347,7 +1347,7 @@ func (x *Occurrence) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Occurrence.ProtoReflect.Descriptor instead.
 func (*Occurrence) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{13}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Occurrence) GetLocation() string {
@@ -1389,14 +1389,14 @@ type AssetRelation struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	FromLocalId   string                 `protobuf:"bytes,1,opt,name=from_local_id,json=fromLocalId,proto3" json:"from_local_id,omitempty"`
 	ToLocalId     string                 `protobuf:"bytes,2,opt,name=to_local_id,json=toLocalId,proto3" json:"to_local_id,omitempty"`
-	Type          RelationType           `protobuf:"varint,3,opt,name=type,proto3,enum=dirac.scanner.v1.RelationType" json:"type,omitempty"`
+	Type          RelationType           `protobuf:"varint,3,opt,name=type,proto3,enum=diraq.scanner.v1.RelationType" json:"type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AssetRelation) Reset() {
 	*x = AssetRelation{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[14]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1408,7 +1408,7 @@ func (x *AssetRelation) String() string {
 func (*AssetRelation) ProtoMessage() {}
 
 func (x *AssetRelation) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[14]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1421,7 +1421,7 @@ func (x *AssetRelation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssetRelation.ProtoReflect.Descriptor instead.
 func (*AssetRelation) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{14}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *AssetRelation) GetFromLocalId() string {
@@ -1447,7 +1447,7 @@ func (x *AssetRelation) GetType() RelationType {
 
 type Diagnostic struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Severity      Severity               `protobuf:"varint,1,opt,name=severity,proto3,enum=dirac.scanner.v1.Severity" json:"severity,omitempty"`
+	Severity      Severity               `protobuf:"varint,1,opt,name=severity,proto3,enum=diraq.scanner.v1.Severity" json:"severity,omitempty"`
 	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
 	Message       string                 `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
 	Location      string                 `protobuf:"bytes,4,opt,name=location,proto3" json:"location,omitempty"`
@@ -1458,7 +1458,7 @@ type Diagnostic struct {
 
 func (x *Diagnostic) Reset() {
 	*x = Diagnostic{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[15]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1470,7 +1470,7 @@ func (x *Diagnostic) String() string {
 func (*Diagnostic) ProtoMessage() {}
 
 func (x *Diagnostic) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[15]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1483,7 +1483,7 @@ func (x *Diagnostic) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Diagnostic.ProtoReflect.Descriptor instead.
 func (*Diagnostic) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{15}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Diagnostic) GetSeverity() Severity {
@@ -1529,7 +1529,7 @@ type HealthRequest struct {
 
 func (x *HealthRequest) Reset() {
 	*x = HealthRequest{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[16]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1541,7 +1541,7 @@ func (x *HealthRequest) String() string {
 func (*HealthRequest) ProtoMessage() {}
 
 func (x *HealthRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[16]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1554,7 +1554,7 @@ func (x *HealthRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HealthRequest.ProtoReflect.Descriptor instead.
 func (*HealthRequest) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{16}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{16}
 }
 
 type HealthResponse struct {
@@ -1567,7 +1567,7 @@ type HealthResponse struct {
 
 func (x *HealthResponse) Reset() {
 	*x = HealthResponse{}
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[17]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1579,7 +1579,7 @@ func (x *HealthResponse) String() string {
 func (*HealthResponse) ProtoMessage() {}
 
 func (x *HealthResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dirac_scanner_v1_scanner_proto_msgTypes[17]
+	mi := &file_diraq_scanner_v1_scanner_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1592,7 +1592,7 @@ func (x *HealthResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HealthResponse.ProtoReflect.Descriptor instead.
 func (*HealthResponse) Descriptor() ([]byte, []int) {
-	return file_dirac_scanner_v1_scanner_proto_rawDescGZIP(), []int{17}
+	return file_diraq_scanner_v1_scanner_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *HealthResponse) GetHealthy() bool {
@@ -1609,11 +1609,11 @@ func (x *HealthResponse) GetStatus() string {
 	return ""
 }
 
-var File_dirac_scanner_v1_scanner_proto protoreflect.FileDescriptor
+var File_diraq_scanner_v1_scanner_proto protoreflect.FileDescriptor
 
-const file_dirac_scanner_v1_scanner_proto_rawDesc = "" +
+const file_diraq_scanner_v1_scanner_proto_rawDesc = "" +
 	"\n" +
-	"\x1edirac/scanner/v1/scanner.proto\x12\x10dirac.scanner.v1\"\x11\n" +
+	"\x1ediraq/scanner/v1/scanner.proto\x12\x10diraq.scanner.v1\"\x11\n" +
 	"\x0fDescribeRequest\"\xc2\x02\n" +
 	"\x10DescribeResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
@@ -1637,8 +1637,8 @@ const file_dirac_scanner_v1_scanner_proto_rawDesc = "" +
 	"\vScanRequest\x12#\n" +
 	"\rrelative_path\x18\x01 \x01(\tR\frelativePath\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\fR\acontent\x12D\n" +
-	"\aoptions\x18\x03 \x03(\v2*.dirac.scanner.v1.ScanRequest.OptionsEntryR\aoptions\x12B\n" +
-	"\rcontext_files\x18\x04 \x03(\v2\x1d.dirac.scanner.v1.ContextFileR\fcontextFiles\x1a:\n" +
+	"\aoptions\x18\x03 \x03(\v2*.diraq.scanner.v1.ScanRequest.OptionsEntryR\aoptions\x12B\n" +
+	"\rcontext_files\x18\x04 \x03(\v2\x1d.diraq.scanner.v1.ContextFileR\fcontextFiles\x1a:\n" +
 	"\fOptionsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"L\n" +
@@ -1646,26 +1646,26 @@ const file_dirac_scanner_v1_scanner_proto_rawDesc = "" +
 	"\rrelative_path\x18\x01 \x01(\tR\frelativePath\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\fR\acontent\"\xc4\x01\n" +
 	"\fScanResponse\x125\n" +
-	"\x06assets\x18\x01 \x03(\v2\x1d.dirac.scanner.v1.CryptoAssetR\x06assets\x12=\n" +
-	"\trelations\x18\x02 \x03(\v2\x1f.dirac.scanner.v1.AssetRelationR\trelations\x12>\n" +
-	"\vdiagnostics\x18\x03 \x03(\v2\x1c.dirac.scanner.v1.DiagnosticR\vdiagnostics\"\xcd\x05\n" +
+	"\x06assets\x18\x01 \x03(\v2\x1d.diraq.scanner.v1.CryptoAssetR\x06assets\x12=\n" +
+	"\trelations\x18\x02 \x03(\v2\x1f.diraq.scanner.v1.AssetRelationR\trelations\x12>\n" +
+	"\vdiagnostics\x18\x03 \x03(\v2\x1c.diraq.scanner.v1.DiagnosticR\vdiagnostics\"\xcd\x05\n" +
 	"\vCryptoAsset\x12\x19\n" +
 	"\blocal_id\x18\x01 \x01(\tR\alocalId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12:\n" +
 	"\n" +
-	"asset_type\x18\x03 \x01(\x0e2\x1b.dirac.scanner.v1.AssetTypeR\tassetType\x12\x10\n" +
+	"asset_type\x18\x03 \x01(\x0e2\x1b.diraq.scanner.v1.AssetTypeR\tassetType\x12\x10\n" +
 	"\x03oid\x18\x04 \x01(\tR\x03oid\x12E\n" +
-	"\talgorithm\x18\x05 \x01(\v2%.dirac.scanner.v1.AlgorithmPropertiesH\x00R\talgorithm\x12K\n" +
-	"\vcertificate\x18\x06 \x01(\v2'.dirac.scanner.v1.CertificatePropertiesH\x00R\vcertificate\x12B\n" +
-	"\bprotocol\x18\a \x01(\v2$.dirac.scanner.v1.ProtocolPropertiesH\x00R\bprotocol\x12O\n" +
-	"\bmaterial\x18\b \x01(\v21.dirac.scanner.v1.RelatedCryptoMaterialPropertiesH\x00R\bmaterial\x12>\n" +
-	"\voccurrences\x18\t \x03(\v2\x1c.dirac.scanner.v1.OccurrenceR\voccurrences\x12<\n" +
+	"\talgorithm\x18\x05 \x01(\v2%.diraq.scanner.v1.AlgorithmPropertiesH\x00R\talgorithm\x12K\n" +
+	"\vcertificate\x18\x06 \x01(\v2'.diraq.scanner.v1.CertificatePropertiesH\x00R\vcertificate\x12B\n" +
+	"\bprotocol\x18\a \x01(\v2$.diraq.scanner.v1.ProtocolPropertiesH\x00R\bprotocol\x12O\n" +
+	"\bmaterial\x18\b \x01(\v21.diraq.scanner.v1.RelatedCryptoMaterialPropertiesH\x00R\bmaterial\x12>\n" +
+	"\voccurrences\x18\t \x03(\v2\x1c.diraq.scanner.v1.OccurrenceR\voccurrences\x12<\n" +
 	"\n" +
 	"confidence\x18\n" +
-	" \x01(\x0e2\x1c.dirac.scanner.v1.ConfidenceR\n" +
+	" \x01(\x0e2\x1c.diraq.scanner.v1.ConfidenceR\n" +
 	"confidence\x12M\n" +
 	"\n" +
-	"attributes\x18\v \x03(\v2-.dirac.scanner.v1.CryptoAsset.AttributesEntryR\n" +
+	"attributes\x18\v \x03(\v2-.diraq.scanner.v1.CryptoAsset.AttributesEntryR\n" +
 	"attributes\x1a=\n" +
 	"\x0fAttributesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
@@ -1702,7 +1702,7 @@ const file_dirac_scanner_v1_scanner_proto_rawDesc = "" +
 	"\x04type\x18\x01 \x01(\tR\x04type\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12&\n" +
 	"\x0ftls_server_name\x18\x03 \x01(\tR\rtlsServerName\x12B\n" +
-	"\rcipher_suites\x18\x04 \x03(\v2\x1d.dirac.scanner.v1.CipherSuiteR\fcipherSuites\x12(\n" +
+	"\rcipher_suites\x18\x04 \x03(\v2\x1d.diraq.scanner.v1.CipherSuiteR\fcipherSuites\x12(\n" +
 	"\x10crypto_local_ids\x18\x05 \x03(\tR\x0ecryptoLocalIds\"s\n" +
 	"\vCipherSuite\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12.\n" +
@@ -1728,10 +1728,10 @@ const file_dirac_scanner_v1_scanner_proto_rawDesc = "" +
 	"\rAssetRelation\x12\"\n" +
 	"\rfrom_local_id\x18\x01 \x01(\tR\vfromLocalId\x12\x1e\n" +
 	"\vto_local_id\x18\x02 \x01(\tR\ttoLocalId\x122\n" +
-	"\x04type\x18\x03 \x01(\x0e2\x1e.dirac.scanner.v1.RelationTypeR\x04type\"\xa2\x01\n" +
+	"\x04type\x18\x03 \x01(\x0e2\x1e.diraq.scanner.v1.RelationTypeR\x04type\"\xa2\x01\n" +
 	"\n" +
 	"Diagnostic\x126\n" +
-	"\bseverity\x18\x01 \x01(\x0e2\x1a.dirac.scanner.v1.SeverityR\bseverity\x12\x12\n" +
+	"\bseverity\x18\x01 \x01(\x0e2\x1a.diraq.scanner.v1.SeverityR\bseverity\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x18\n" +
 	"\amessage\x18\x03 \x01(\tR\amessage\x12\x1a\n" +
 	"\blocation\x18\x04 \x01(\tR\blocation\x12\x12\n" +
@@ -1764,76 +1764,76 @@ const file_dirac_scanner_v1_scanner_proto_rawDesc = "" +
 	"\x10SEVERITY_WARNING\x10\x02\x12\x12\n" +
 	"\x0eSEVERITY_ERROR\x10\x032\xc1\x02\n" +
 	"\x0eScannerService\x12Q\n" +
-	"\bDescribe\x12!.dirac.scanner.v1.DescribeRequest\x1a\".dirac.scanner.v1.DescribeResponse\x12H\n" +
-	"\x05Match\x12\x1e.dirac.scanner.v1.MatchRequest\x1a\x1f.dirac.scanner.v1.MatchResponse\x12E\n" +
-	"\x04Scan\x12\x1d.dirac.scanner.v1.ScanRequest\x1a\x1e.dirac.scanner.v1.ScanResponse\x12K\n" +
-	"\x06Health\x12\x1f.dirac.scanner.v1.HealthRequest\x1a .dirac.scanner.v1.HealthResponseB=Z;github.com/dihedron/dirac/pkg/pluginapi/scannerv1;scannerv1b\x06proto3"
+	"\bDescribe\x12!.diraq.scanner.v1.DescribeRequest\x1a\".diraq.scanner.v1.DescribeResponse\x12H\n" +
+	"\x05Match\x12\x1e.diraq.scanner.v1.MatchRequest\x1a\x1f.diraq.scanner.v1.MatchResponse\x12E\n" +
+	"\x04Scan\x12\x1d.diraq.scanner.v1.ScanRequest\x1a\x1e.diraq.scanner.v1.ScanResponse\x12K\n" +
+	"\x06Health\x12\x1f.diraq.scanner.v1.HealthRequest\x1a .diraq.scanner.v1.HealthResponseB=Z;github.com/dihedron/diraq/pkg/pluginapi/scannerv1;scannerv1b\x06proto3"
 
 var (
-	file_dirac_scanner_v1_scanner_proto_rawDescOnce sync.Once
-	file_dirac_scanner_v1_scanner_proto_rawDescData []byte
+	file_diraq_scanner_v1_scanner_proto_rawDescOnce sync.Once
+	file_diraq_scanner_v1_scanner_proto_rawDescData []byte
 )
 
-func file_dirac_scanner_v1_scanner_proto_rawDescGZIP() []byte {
-	file_dirac_scanner_v1_scanner_proto_rawDescOnce.Do(func() {
-		file_dirac_scanner_v1_scanner_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_dirac_scanner_v1_scanner_proto_rawDesc), len(file_dirac_scanner_v1_scanner_proto_rawDesc)))
+func file_diraq_scanner_v1_scanner_proto_rawDescGZIP() []byte {
+	file_diraq_scanner_v1_scanner_proto_rawDescOnce.Do(func() {
+		file_diraq_scanner_v1_scanner_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_diraq_scanner_v1_scanner_proto_rawDesc), len(file_diraq_scanner_v1_scanner_proto_rawDesc)))
 	})
-	return file_dirac_scanner_v1_scanner_proto_rawDescData
+	return file_diraq_scanner_v1_scanner_proto_rawDescData
 }
 
-var file_dirac_scanner_v1_scanner_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_dirac_scanner_v1_scanner_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
-var file_dirac_scanner_v1_scanner_proto_goTypes = []any{
-	(AssetType)(0),                          // 0: dirac.scanner.v1.AssetType
-	(Confidence)(0),                         // 1: dirac.scanner.v1.Confidence
-	(RelationType)(0),                       // 2: dirac.scanner.v1.RelationType
-	(Severity)(0),                           // 3: dirac.scanner.v1.Severity
-	(*DescribeRequest)(nil),                 // 4: dirac.scanner.v1.DescribeRequest
-	(*DescribeResponse)(nil),                // 5: dirac.scanner.v1.DescribeResponse
-	(*MatchRequest)(nil),                    // 6: dirac.scanner.v1.MatchRequest
-	(*MatchResponse)(nil),                   // 7: dirac.scanner.v1.MatchResponse
-	(*ScanRequest)(nil),                     // 8: dirac.scanner.v1.ScanRequest
-	(*ContextFile)(nil),                     // 9: dirac.scanner.v1.ContextFile
-	(*ScanResponse)(nil),                    // 10: dirac.scanner.v1.ScanResponse
-	(*CryptoAsset)(nil),                     // 11: dirac.scanner.v1.CryptoAsset
-	(*AlgorithmProperties)(nil),             // 12: dirac.scanner.v1.AlgorithmProperties
-	(*CertificateProperties)(nil),           // 13: dirac.scanner.v1.CertificateProperties
-	(*ProtocolProperties)(nil),              // 14: dirac.scanner.v1.ProtocolProperties
-	(*CipherSuite)(nil),                     // 15: dirac.scanner.v1.CipherSuite
-	(*RelatedCryptoMaterialProperties)(nil), // 16: dirac.scanner.v1.RelatedCryptoMaterialProperties
-	(*Occurrence)(nil),                      // 17: dirac.scanner.v1.Occurrence
-	(*AssetRelation)(nil),                   // 18: dirac.scanner.v1.AssetRelation
-	(*Diagnostic)(nil),                      // 19: dirac.scanner.v1.Diagnostic
-	(*HealthRequest)(nil),                   // 20: dirac.scanner.v1.HealthRequest
-	(*HealthResponse)(nil),                  // 21: dirac.scanner.v1.HealthResponse
-	nil,                                     // 22: dirac.scanner.v1.ScanRequest.OptionsEntry
-	nil,                                     // 23: dirac.scanner.v1.CryptoAsset.AttributesEntry
+var file_diraq_scanner_v1_scanner_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_diraq_scanner_v1_scanner_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_diraq_scanner_v1_scanner_proto_goTypes = []any{
+	(AssetType)(0),                          // 0: diraq.scanner.v1.AssetType
+	(Confidence)(0),                         // 1: diraq.scanner.v1.Confidence
+	(RelationType)(0),                       // 2: diraq.scanner.v1.RelationType
+	(Severity)(0),                           // 3: diraq.scanner.v1.Severity
+	(*DescribeRequest)(nil),                 // 4: diraq.scanner.v1.DescribeRequest
+	(*DescribeResponse)(nil),                // 5: diraq.scanner.v1.DescribeResponse
+	(*MatchRequest)(nil),                    // 6: diraq.scanner.v1.MatchRequest
+	(*MatchResponse)(nil),                   // 7: diraq.scanner.v1.MatchResponse
+	(*ScanRequest)(nil),                     // 8: diraq.scanner.v1.ScanRequest
+	(*ContextFile)(nil),                     // 9: diraq.scanner.v1.ContextFile
+	(*ScanResponse)(nil),                    // 10: diraq.scanner.v1.ScanResponse
+	(*CryptoAsset)(nil),                     // 11: diraq.scanner.v1.CryptoAsset
+	(*AlgorithmProperties)(nil),             // 12: diraq.scanner.v1.AlgorithmProperties
+	(*CertificateProperties)(nil),           // 13: diraq.scanner.v1.CertificateProperties
+	(*ProtocolProperties)(nil),              // 14: diraq.scanner.v1.ProtocolProperties
+	(*CipherSuite)(nil),                     // 15: diraq.scanner.v1.CipherSuite
+	(*RelatedCryptoMaterialProperties)(nil), // 16: diraq.scanner.v1.RelatedCryptoMaterialProperties
+	(*Occurrence)(nil),                      // 17: diraq.scanner.v1.Occurrence
+	(*AssetRelation)(nil),                   // 18: diraq.scanner.v1.AssetRelation
+	(*Diagnostic)(nil),                      // 19: diraq.scanner.v1.Diagnostic
+	(*HealthRequest)(nil),                   // 20: diraq.scanner.v1.HealthRequest
+	(*HealthResponse)(nil),                  // 21: diraq.scanner.v1.HealthResponse
+	nil,                                     // 22: diraq.scanner.v1.ScanRequest.OptionsEntry
+	nil,                                     // 23: diraq.scanner.v1.CryptoAsset.AttributesEntry
 }
-var file_dirac_scanner_v1_scanner_proto_depIdxs = []int32{
-	22, // 0: dirac.scanner.v1.ScanRequest.options:type_name -> dirac.scanner.v1.ScanRequest.OptionsEntry
-	9,  // 1: dirac.scanner.v1.ScanRequest.context_files:type_name -> dirac.scanner.v1.ContextFile
-	11, // 2: dirac.scanner.v1.ScanResponse.assets:type_name -> dirac.scanner.v1.CryptoAsset
-	18, // 3: dirac.scanner.v1.ScanResponse.relations:type_name -> dirac.scanner.v1.AssetRelation
-	19, // 4: dirac.scanner.v1.ScanResponse.diagnostics:type_name -> dirac.scanner.v1.Diagnostic
-	0,  // 5: dirac.scanner.v1.CryptoAsset.asset_type:type_name -> dirac.scanner.v1.AssetType
-	12, // 6: dirac.scanner.v1.CryptoAsset.algorithm:type_name -> dirac.scanner.v1.AlgorithmProperties
-	13, // 7: dirac.scanner.v1.CryptoAsset.certificate:type_name -> dirac.scanner.v1.CertificateProperties
-	14, // 8: dirac.scanner.v1.CryptoAsset.protocol:type_name -> dirac.scanner.v1.ProtocolProperties
-	16, // 9: dirac.scanner.v1.CryptoAsset.material:type_name -> dirac.scanner.v1.RelatedCryptoMaterialProperties
-	17, // 10: dirac.scanner.v1.CryptoAsset.occurrences:type_name -> dirac.scanner.v1.Occurrence
-	1,  // 11: dirac.scanner.v1.CryptoAsset.confidence:type_name -> dirac.scanner.v1.Confidence
-	23, // 12: dirac.scanner.v1.CryptoAsset.attributes:type_name -> dirac.scanner.v1.CryptoAsset.AttributesEntry
-	15, // 13: dirac.scanner.v1.ProtocolProperties.cipher_suites:type_name -> dirac.scanner.v1.CipherSuite
-	2,  // 14: dirac.scanner.v1.AssetRelation.type:type_name -> dirac.scanner.v1.RelationType
-	3,  // 15: dirac.scanner.v1.Diagnostic.severity:type_name -> dirac.scanner.v1.Severity
-	4,  // 16: dirac.scanner.v1.ScannerService.Describe:input_type -> dirac.scanner.v1.DescribeRequest
-	6,  // 17: dirac.scanner.v1.ScannerService.Match:input_type -> dirac.scanner.v1.MatchRequest
-	8,  // 18: dirac.scanner.v1.ScannerService.Scan:input_type -> dirac.scanner.v1.ScanRequest
-	20, // 19: dirac.scanner.v1.ScannerService.Health:input_type -> dirac.scanner.v1.HealthRequest
-	5,  // 20: dirac.scanner.v1.ScannerService.Describe:output_type -> dirac.scanner.v1.DescribeResponse
-	7,  // 21: dirac.scanner.v1.ScannerService.Match:output_type -> dirac.scanner.v1.MatchResponse
-	10, // 22: dirac.scanner.v1.ScannerService.Scan:output_type -> dirac.scanner.v1.ScanResponse
-	21, // 23: dirac.scanner.v1.ScannerService.Health:output_type -> dirac.scanner.v1.HealthResponse
+var file_diraq_scanner_v1_scanner_proto_depIdxs = []int32{
+	22, // 0: diraq.scanner.v1.ScanRequest.options:type_name -> diraq.scanner.v1.ScanRequest.OptionsEntry
+	9,  // 1: diraq.scanner.v1.ScanRequest.context_files:type_name -> diraq.scanner.v1.ContextFile
+	11, // 2: diraq.scanner.v1.ScanResponse.assets:type_name -> diraq.scanner.v1.CryptoAsset
+	18, // 3: diraq.scanner.v1.ScanResponse.relations:type_name -> diraq.scanner.v1.AssetRelation
+	19, // 4: diraq.scanner.v1.ScanResponse.diagnostics:type_name -> diraq.scanner.v1.Diagnostic
+	0,  // 5: diraq.scanner.v1.CryptoAsset.asset_type:type_name -> diraq.scanner.v1.AssetType
+	12, // 6: diraq.scanner.v1.CryptoAsset.algorithm:type_name -> diraq.scanner.v1.AlgorithmProperties
+	13, // 7: diraq.scanner.v1.CryptoAsset.certificate:type_name -> diraq.scanner.v1.CertificateProperties
+	14, // 8: diraq.scanner.v1.CryptoAsset.protocol:type_name -> diraq.scanner.v1.ProtocolProperties
+	16, // 9: diraq.scanner.v1.CryptoAsset.material:type_name -> diraq.scanner.v1.RelatedCryptoMaterialProperties
+	17, // 10: diraq.scanner.v1.CryptoAsset.occurrences:type_name -> diraq.scanner.v1.Occurrence
+	1,  // 11: diraq.scanner.v1.CryptoAsset.confidence:type_name -> diraq.scanner.v1.Confidence
+	23, // 12: diraq.scanner.v1.CryptoAsset.attributes:type_name -> diraq.scanner.v1.CryptoAsset.AttributesEntry
+	15, // 13: diraq.scanner.v1.ProtocolProperties.cipher_suites:type_name -> diraq.scanner.v1.CipherSuite
+	2,  // 14: diraq.scanner.v1.AssetRelation.type:type_name -> diraq.scanner.v1.RelationType
+	3,  // 15: diraq.scanner.v1.Diagnostic.severity:type_name -> diraq.scanner.v1.Severity
+	4,  // 16: diraq.scanner.v1.ScannerService.Describe:input_type -> diraq.scanner.v1.DescribeRequest
+	6,  // 17: diraq.scanner.v1.ScannerService.Match:input_type -> diraq.scanner.v1.MatchRequest
+	8,  // 18: diraq.scanner.v1.ScannerService.Scan:input_type -> diraq.scanner.v1.ScanRequest
+	20, // 19: diraq.scanner.v1.ScannerService.Health:input_type -> diraq.scanner.v1.HealthRequest
+	5,  // 20: diraq.scanner.v1.ScannerService.Describe:output_type -> diraq.scanner.v1.DescribeResponse
+	7,  // 21: diraq.scanner.v1.ScannerService.Match:output_type -> diraq.scanner.v1.MatchResponse
+	10, // 22: diraq.scanner.v1.ScannerService.Scan:output_type -> diraq.scanner.v1.ScanResponse
+	21, // 23: diraq.scanner.v1.ScannerService.Health:output_type -> diraq.scanner.v1.HealthResponse
 	20, // [20:24] is the sub-list for method output_type
 	16, // [16:20] is the sub-list for method input_type
 	16, // [16:16] is the sub-list for extension type_name
@@ -1841,35 +1841,35 @@ var file_dirac_scanner_v1_scanner_proto_depIdxs = []int32{
 	0,  // [0:16] is the sub-list for field type_name
 }
 
-func init() { file_dirac_scanner_v1_scanner_proto_init() }
-func file_dirac_scanner_v1_scanner_proto_init() {
-	if File_dirac_scanner_v1_scanner_proto != nil {
+func init() { file_diraq_scanner_v1_scanner_proto_init() }
+func file_diraq_scanner_v1_scanner_proto_init() {
+	if File_diraq_scanner_v1_scanner_proto != nil {
 		return
 	}
-	file_dirac_scanner_v1_scanner_proto_msgTypes[7].OneofWrappers = []any{
+	file_diraq_scanner_v1_scanner_proto_msgTypes[7].OneofWrappers = []any{
 		(*CryptoAsset_Algorithm)(nil),
 		(*CryptoAsset_Certificate)(nil),
 		(*CryptoAsset_Protocol)(nil),
 		(*CryptoAsset_Material)(nil),
 	}
-	file_dirac_scanner_v1_scanner_proto_msgTypes[8].OneofWrappers = []any{}
-	file_dirac_scanner_v1_scanner_proto_msgTypes[12].OneofWrappers = []any{}
+	file_diraq_scanner_v1_scanner_proto_msgTypes[8].OneofWrappers = []any{}
+	file_diraq_scanner_v1_scanner_proto_msgTypes[12].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dirac_scanner_v1_scanner_proto_rawDesc), len(file_dirac_scanner_v1_scanner_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_diraq_scanner_v1_scanner_proto_rawDesc), len(file_diraq_scanner_v1_scanner_proto_rawDesc)),
 			NumEnums:      4,
 			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_dirac_scanner_v1_scanner_proto_goTypes,
-		DependencyIndexes: file_dirac_scanner_v1_scanner_proto_depIdxs,
-		EnumInfos:         file_dirac_scanner_v1_scanner_proto_enumTypes,
-		MessageInfos:      file_dirac_scanner_v1_scanner_proto_msgTypes,
+		GoTypes:           file_diraq_scanner_v1_scanner_proto_goTypes,
+		DependencyIndexes: file_diraq_scanner_v1_scanner_proto_depIdxs,
+		EnumInfos:         file_diraq_scanner_v1_scanner_proto_enumTypes,
+		MessageInfos:      file_diraq_scanner_v1_scanner_proto_msgTypes,
 	}.Build()
-	File_dirac_scanner_v1_scanner_proto = out.File
-	file_dirac_scanner_v1_scanner_proto_goTypes = nil
-	file_dirac_scanner_v1_scanner_proto_depIdxs = nil
+	File_diraq_scanner_v1_scanner_proto = out.File
+	file_diraq_scanner_v1_scanner_proto_goTypes = nil
+	file_diraq_scanner_v1_scanner_proto_depIdxs = nil
 }

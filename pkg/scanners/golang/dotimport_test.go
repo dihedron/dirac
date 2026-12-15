@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
-	"github.com/dihedron/dirac/pkg/scanners/golang"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/golang"
 )
 
 func TestDotImports(t *testing.T) {

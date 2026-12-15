@@ -8,8 +8,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
-	"github.com/dihedron/dirac/pkg/scanners/terraformcommon"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/terraformcommon"
 )
 
 const maxJSONDepth = 64
@@ -31,7 +31,7 @@ func New(version string) *Scanner {
 func (s *Scanner) Describe(_ context.Context, _ *scannerv1.DescribeRequest) (*scannerv1.DescribeResponse, error) {
 	return &scannerv1.DescribeResponse{
 		Id:                   "terraform-plan",
-		Name:                 "dirac-scanner-terraform-plan",
+		Name:                 "diraq-scanner-terraform-plan",
 		Version:              s.version,
 		Description:          "Scans Terraform and OpenTofu JSON plans for resolved cryptographic assets",
 		Extensions:           []string{".json"},
@@ -135,7 +135,7 @@ func (s *Scanner) Scan(_ context.Context, req *scannerv1.ScanRequest) (*scannerv
 		attrs := terraformcommon.SanitizeMap(rc.Change.After, rc.Change.AfterSensitive)
 		seenAddr[rc.Address] = struct{}{}
 
-		extra := map[string]string{"dirac:tf.action": action}
+		extra := map[string]string{"diraq:tf.action": action}
 		assets, rels := terraformcommon.MapResource(terraformcommon.ResourceInput{
 			Type:       rc.Type,
 			Address:    rc.Address,
@@ -172,7 +172,7 @@ func walkPlannedModule(mod *planModule, relPath string, seen map[string]struct{}
 			Location:   relPath,
 			Line:       1,
 			Attributes: attrs,
-			ExtraAttrs: map[string]string{"dirac:tf.action": "no-op"},
+			ExtraAttrs: map[string]string{"diraq:tf.action": "no-op"},
 		})
 		resp.Assets = append(resp.Assets, assets...)
 		resp.Relations = append(resp.Relations, rels...)

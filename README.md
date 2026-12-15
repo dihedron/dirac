@@ -1,11 +1,11 @@
-# dirac
+# diraq
 
 A cryptographic asset scanner: it reads Terraform/OpenTofu HCL, plans, and state, Ansible playbooks and modules, and Go source files with out-of-process scanner plugins and writes a CycloneDX 1.7 Cryptography Bill of Materials (CBOM).
 
 ## Build
 
 ```bash
-make          # lint, then dirac and the plugins into bin/
+make          # lint, then diraq and the plugins into bin/
 make check    # lint and tests
 make help     # every target
 ```
@@ -13,10 +13,10 @@ make help     # every target
 ## Use
 
 ```bash
-bin/dirac plugin list
-bin/dirac scan PATH
-bin/dirac version -v
-source <(bin/dirac completion bash)
+bin/diraq plugin list
+bin/diraq scan PATH
+bin/diraq version -v
+source <(bin/diraq completion bash)
 ```
 
 ## Releasing

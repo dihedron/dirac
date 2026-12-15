@@ -11,7 +11,7 @@ writes a value marked secret.
 - One commit per step; `make check` passes at each commit.
 - Before each push: `make vuln` and `make secrets`.
 - Touched code ends at 80% coverage or more.
-- Update `dirac-spec.md`, `docs/manual.adoc` and `README.md` in the commit that changes behaviour.
+- Update `diraq-spec.md`, `docs/manual.adoc` and `README.md` in the commit that changes behaviour.
 - No backward compatibility is needed (pre-1.0).
 
 ## Phase 1: incomplete results that look complete

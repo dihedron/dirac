@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
-	"github.com/dihedron/dirac/pkg/scanners/terraformcommon"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/terraformcommon"
 )
 
 const maxJSONDepth = 64
@@ -32,7 +32,7 @@ func New(version string) *Scanner {
 func (s *Scanner) Describe(_ context.Context, _ *scannerv1.DescribeRequest) (*scannerv1.DescribeResponse, error) {
 	return &scannerv1.DescribeResponse{
 		Id:                   "terraform-state",
-		Name:                 "dirac-scanner-terraform-state",
+		Name:                 "diraq-scanner-terraform-state",
 		Version:              s.version,
 		Description:          "Scans Terraform and OpenTofu state files (.tfstate v4 and show -json) for provisioned cryptographic assets",
 		Extensions:           []string{".tfstate", ".json"},
@@ -158,7 +158,7 @@ func (s *Scanner) Scan(_ context.Context, req *scannerv1.ScanRequest) (*scannerv
 				Location:   relPath,
 				Line:       1,
 				Attributes: safeAttrs,
-				ExtraAttrs: map[string]string{"dirac:tf.state": "provisioned"},
+				ExtraAttrs: map[string]string{"diraq:tf.state": "provisioned"},
 			})
 			resp.Assets = append(resp.Assets, assets...)
 			resp.Relations = append(resp.Relations, rels...)
@@ -185,7 +185,7 @@ func walkShowModule(mod *showModule, relPath string, resp *scannerv1.ScanRespons
 			Location:   relPath,
 			Line:       1,
 			Attributes: safeAttrs,
-			ExtraAttrs: map[string]string{"dirac:tf.state": "provisioned"},
+			ExtraAttrs: map[string]string{"diraq:tf.state": "provisioned"},
 		})
 		resp.Assets = append(resp.Assets, assets...)
 		resp.Relations = append(resp.Relations, rels...)

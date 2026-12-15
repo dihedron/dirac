@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
-	"github.com/dihedron/dirac/pkg/scanners/terraformcommon"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/terraformcommon"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -26,7 +26,7 @@ func generateSyntheticCertAndKey(t *testing.T) (certPEM, privPEM, sshPub string)
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber: big.NewInt(42),
-		Subject:      pkix.Name{CommonName: "web.example.test", Organization: []string{"Dirac Test"}},
+		Subject:      pkix.Name{CommonName: "web.example.test", Organization: []string{"Diraq Test"}},
 		NotBefore:    time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
 		NotAfter:     time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC),
 	}
@@ -321,8 +321,8 @@ func TestDetectInlinePEMPrivateKeyNeverLeaks(t *testing.T) {
 	if assets[0].AssetType != scannerv1.AssetType_ASSET_TYPE_RELATED_CRYPTO_MATERIAL {
 		t.Fatalf("assetType = %v, want RELATED_CRYPTO_MATERIAL", assets[0].AssetType)
 	}
-	if assets[0].Attributes["dirac:hardcoded-secret"] != "true" {
-		t.Fatalf("missing dirac:hardcoded-secret=true attribute")
+	if assets[0].Attributes["diraq:hardcoded-secret"] != "true" {
+		t.Fatalf("missing diraq:hardcoded-secret=true attribute")
 	}
 	if strings.Contains(assets[0].String(), bodySnippet) {
 		t.Fatalf("private key body leaked into asset: %s", assets[0].String())
@@ -365,7 +365,7 @@ func TestMapResourceExtendedVariants(t *testing.T) {
 		{Type: "vault_transit_secret_backend_key", Address: "vault_transit_secret_backend_key.p521", Location: "a.tf", Attributes: map[string]any{"type": "ecdsa-p521"}},
 		{Type: "vault_transit_secret_backend_key", Address: "vault_transit_secret_backend_key.r", Location: "a.tf", Attributes: map[string]any{"type": "rsa-4096"}},
 		{Type: "vault_transit_secret_backend_key", Address: "vault_transit_secret_backend_key.hm", Location: "a.tf", Attributes: map[string]any{"type": "hmac"}},
-		{Type: "vault_pki_secret_backend_root_cert", Address: "vault_pki_secret_backend_root_cert.r", Location: "a.tf", Attributes: map[string]any{"key_type": "rsa", "key_bits": 4096}, ExtraAttrs: map[string]string{"dirac:tf.action": "create"}, UnresolvedAttrs: map[string]string{"ttl": "var.ttl"}},
+		{Type: "vault_pki_secret_backend_root_cert", Address: "vault_pki_secret_backend_root_cert.r", Location: "a.tf", Attributes: map[string]any{"key_type": "rsa", "key_bits": 4096}, ExtraAttrs: map[string]string{"diraq:tf.action": "create"}, UnresolvedAttrs: map[string]string{"ttl": "var.ttl"}},
 		{Type: "vault_pki_secret_backend_role", Address: "vault_pki_secret_backend_role.ed", Location: "a.tf", Attributes: map[string]any{"key_type": "ed25519"}},
 	}
 

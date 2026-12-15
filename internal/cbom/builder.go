@@ -16,14 +16,14 @@ import (
 	"time"
 
 	cdx "github.com/CycloneDX/cyclonedx-go"
-	"github.com/dihedron/dirac/internal/cbom/registry"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/internal/cbom/registry"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 )
 
 // Options configures CycloneDX 1.7 CBOM assembly.
 type Options struct {
 	TargetName    string
-	DiracVersion  string
+	DiraqVersion  string
 	FilesScanned  int
 	FilesErrored  int
 	Deterministic bool
@@ -56,10 +56,10 @@ type Builder struct {
 // NewBuilder creates a new CycloneDX 1.7 CBOM builder.
 func NewBuilder(opts Options) *Builder {
 	if opts.TargetName == "" {
-		opts.TargetName = "dirac-target"
+		opts.TargetName = "diraq-target"
 	}
-	if opts.DiracVersion == "" {
-		opts.DiracVersion = "0.0.0"
+	if opts.DiraqVersion == "" {
+		opts.DiraqVersion = "0.0.0"
 	}
 	return &Builder{
 		opts:       opts,
@@ -118,18 +118,18 @@ func (b *Builder) AddResult(res ScannerResult) {
 
 		// Record scanner provenance & attributes.
 		if res.ScannerID != "" {
-			b.addProperty(ref, comp, "dirac:scanner", res.ScannerID)
+			b.addProperty(ref, comp, "diraq:scanner", res.ScannerID)
 		}
 		if conf := formatConfidence(asset.Confidence); conf != "" {
-			b.addProperty(ref, comp, "dirac:confidence", conf)
+			b.addProperty(ref, comp, "diraq:confidence", conf)
 		}
 		for k, v := range asset.Attributes {
 			if k == "" || v == "" {
 				continue
 			}
 			key := k
-			if !strings.HasPrefix(key, "dirac:") {
-				key = "dirac:" + key
+			if !strings.HasPrefix(key, "diraq:") {
+				key = "diraq:" + key
 			}
 			b.addProperty(ref, comp, key, v)
 		}
@@ -159,12 +159,12 @@ func (b *Builder) Build() *cdx.BOM {
 	bom.SpecVersion = cdx.SpecVersion1_7
 	bom.Version = 1
 
-	// Metadata tools (dirac + sorted plugins).
+	// Metadata tools (diraq + sorted plugins).
 	toolComps := []cdx.Component{
 		{
 			Type:    cdx.ComponentTypeApplication,
-			Name:    "dirac",
-			Version: b.opts.DiracVersion,
+			Name:    "diraq",
+			Version: b.opts.DiraqVersion,
 		},
 	}
 	toolNames := make([]string, 0, len(b.tools))
@@ -182,9 +182,9 @@ func (b *Builder) Build() *cdx.BOM {
 	}
 
 	metaProps := []cdx.Property{
-		{Name: "dirac:files-errored", Value: strconv.Itoa(b.opts.FilesErrored)},
-		{Name: "dirac:files-scanned", Value: strconv.Itoa(b.opts.FilesScanned)},
-		{Name: "dirac:redaction-policy", Value: "strict-no-secrets"},
+		{Name: "diraq:files-errored", Value: strconv.Itoa(b.opts.FilesErrored)},
+		{Name: "diraq:files-scanned", Value: strconv.Itoa(b.opts.FilesScanned)},
+		{Name: "diraq:redaction-policy", Value: "strict-no-secrets"},
 	}
 	bom.Metadata = &cdx.Metadata{
 		Tools: &cdx.ToolsChoice{

@@ -1,8 +1,8 @@
 syntax = "proto3";
 
-package dirac.scanner.v1;
+package diraq.scanner.v1;
 
-option go_package = "github.com/dihedron/dirac/pkg/pluginapi/scannerv1;scannerv1";
+option go_package = "github.com/dihedron/diraq/pkg/pluginapi/scannerv1;scannerv1";
 
 service ScannerService {
   // Describe returns static metadata and file-matching hints for the scanner.
@@ -93,7 +93,7 @@ message CryptoAsset {
 
   repeated Occurrence occurrences = 9;
   Confidence confidence = 10;
-  map<string, string> attributes = 11;   // Mapped to dirac:* CycloneDX properties
+  map<string, string> attributes = 11;   // Mapped to diraq:* CycloneDX properties
 }
 
 message AlgorithmProperties {

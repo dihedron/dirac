@@ -1,5 +1,5 @@
 // Package command defines shared CLI runtime state, exit code mapping,
-// byte-size parsing, and atomic output helpers used across Dirac subcommands.
+// byte-size parsing, and atomic output helpers used across Diraq subcommands.
 package command
 
 import (
@@ -128,7 +128,7 @@ func WriteFileAtomic(dest string, data []byte) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil { //nolint:gosec // the output directory follows the umask
 		return fmt.Errorf("create output directory %s: %w", dir, err)
 	}
-	tmp, err := os.CreateTemp(dir, ".dirac-cbom-*.tmp")
+	tmp, err := os.CreateTemp(dir, ".diraq-cbom-*.tmp")
 	if err != nil {
 		return fmt.Errorf("create temp output file: %w", err)
 	}

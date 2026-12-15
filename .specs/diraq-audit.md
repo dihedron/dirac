@@ -1,9 +1,9 @@
-# Dirac v0.1.0 — Codebase Quality Audit
+# Diraq v0.1.0 — Codebase Quality Audit
 
 - **Date:** 2026-12-14
 - **Branch / Commit:** `repo-structure` (`92cbdbc`)
 - **Scope:** Whole repository (`cmd/`, `internal/`, `pkg/`, `.github/`, `Makefile`, `custom.mk`, `.goreleaser.yaml`, `go.mod`, `README.md`)
-- **Assumed Load:** Single developer or CI pipeline running one `dirac scan` at a time on repositories ranging from a few files to tens of thousands of files (including multi-megabyte Terraform state and plan JSON files).
+- **Assumed Load:** Single developer or CI pipeline running one `diraq scan` at a time on repositories ranging from a few files to tens of thousands of files (including multi-megabyte Terraform state and plan JSON files).
 
 ---
 
@@ -30,7 +30,7 @@ The audit was written on `92cbdbc`, before PR #4. Findings were checked against 
 
 ## Summary
 
-Dirac is a Go command-line tool that scans source code and infrastructure files (Terraform HCL, Terraform/OpenTofu plan JSON, Terraform/OpenTofu state JSON, Ansible playbooks and modules, and Go source files) to find cryptographic assets such as algorithms, keys, certificates, and TLS settings. It runs each scanner as a separate out-of-process plugin over gRPC using HashiCorp `go-plugin`, scrubs secrets from plugin responses, and writes a CycloneDX 1.7 JSON Cryptography Bill of Materials (CBOM).
+Diraq is a Go command-line tool that scans source code and infrastructure files (Terraform HCL, Terraform/OpenTofu plan JSON, Terraform/OpenTofu state JSON, Ansible playbooks and modules, and Go source files) to find cryptographic assets such as algorithms, keys, certificates, and TLS settings. It runs each scanner as a separate out-of-process plugin over gRPC using HashiCorp `go-plugin`, scrubs secrets from plugin responses, and writes a CycloneDX 1.7 JSON Cryptography Bill of Materials (CBOM).
 
 ---
 
@@ -38,9 +38,9 @@ Dirac is a Go command-line tool that scans source code and infrastructure files 
 
 ### 1. Redaction deletes the hardcoded-private-key warning flag
 - **Locations:** `internal/redaction/redaction.go:32-54`, `internal/redaction/redaction.go:136-141`, `pkg/scanners/terraformcommon/crypto.go:213-215`
-- **What this is:** When Terraform HCL contains an inline private key, `DetectInlinePEM` marks the finding with attribute `"dirac:hardcoded-secret": "true"`. The host then runs `redaction.ScrubResponse` on every plugin response.
-- **Problem:** `redaction.IsSensitiveKey` checks whether any attribute name contains `"secret"`. Because `"dirac:hardcoded-secret"` contains `"secret"`, `ScrubResponse` silently deletes the flag before the CBOM is built. Unit tests missed this because they called the scanner directly without running `ScrubResponse`.
-- **Fix:** Rename the flag to `"dirac:hardcoded-private-key"` (or allowlist known `dirac:` boolean flags in `IsSensitiveKey`), and add an integration test asserting the flag survives `ScrubResponse`.
+- **What this is:** When Terraform HCL contains an inline private key, `DetectInlinePEM` marks the finding with attribute `"diraq:hardcoded-secret": "true"`. The host then runs `redaction.ScrubResponse` on every plugin response.
+- **Problem:** `redaction.IsSensitiveKey` checks whether any attribute name contains `"secret"`. Because `"diraq:hardcoded-secret"` contains `"secret"`, `ScrubResponse` silently deletes the flag before the CBOM is built. Unit tests missed this because they called the scanner directly without running `ScrubResponse`.
+- **Fix:** Rename the flag to `"diraq:hardcoded-private-key"` (or allowlist known `diraq:` boolean flags in `IsSensitiveKey`), and add an integration test asserting the flag survives `ScrubResponse`.
 - **If we skip it:** Security teams reading the CBOM never see that a hardcoded private key was found in source code.
 
 ### 2. A corrupt `checksums.sha256` manifest is silently treated as missing
@@ -67,7 +67,7 @@ Dirac is a Go command-line tool that scans source code and infrastructure files 
 ### 5. Misspelled `--scanners` names are silently ignored
 - **Locations:** `internal/pluginhost/verify.go:109-217`, `internal/command/scan/scan.go:49-80`
 - **What this is:** `--scanners` lets a user limit a scan to specific plugins, such as `--scanners go,terraform-hcl`.
-- **Problem:** If the user passes `--scanners go,terrafom-hcl`, `Discover` returns `go`, ignores the typo, and `dirac scan` exits `0` with a CBOM that silently omits every Terraform file.
+- **Problem:** If the user passes `--scanners go,terrafom-hcl`, `Discover` returns `go`, ignores the typo, and `diraq scan` exits `0` with a CBOM that silently omits every Terraform file.
 - **Fix:** After `Discover`, check that every ID in `Allowlist` was found; if any is missing, return an error naming the unknown scanner IDs (exit code `2`).
 - **If we skip it:** A one-letter typo in a CI config silently produces incomplete CBOMs with a green build.
 
@@ -89,10 +89,10 @@ Dirac is a Go command-line tool that scans source code and infrastructure files 
 
 ## Should Fix
 
-### 8. Test-only CycloneDX 1.7 schemas (408 KB) and `jsonschema/v6` are compiled into the shipped `dirac` binary
+### 8. Test-only CycloneDX 1.7 schemas (408 KB) and `jsonschema/v6` are compiled into the shipped `diraq` binary
 - **Location:** `internal/cbom/validator.go:1-69`
 - **What this is:** `cbom.ValidateJSON` embeds 408 KB of JSON schema files and imports `github.com/santhosh-tekuri/jsonschema/v6` to validate CBOMs.
-- **Problem:** `ValidateJSON` is called only inside `*_test.go` files, never in production commands. Because `cmd/dirac` imports `internal/cbom`, the schemas and validator library are linked into every shipped `dirac` binary.
+- **Problem:** `ValidateJSON` is called only inside `*_test.go` files, never in production commands. Because `cmd/diraq` imports `internal/cbom`, the schemas and validator library are linked into every shipped `diraq` binary.
 - **Fix:** Move `validator.go` and `schemas/` into `internal/cbom/cbomtest` so only test builds import them.
 - **If we skip it:** Every release binary carries ~408 KB of unused embedded JSON and an extra runtime dependency.
 
@@ -120,14 +120,14 @@ Dirac is a Go command-line tool that scans source code and infrastructure files 
 ### 12. `go.mod` marks direct dependency `gopkg.in/yaml.v3` as indirect, and `README.md` is out of date
 - **Locations:** `go.mod:36`, `README.md:3`
 - **What this is:** `go.mod` tracks direct vs indirect Go dependencies; `README.md` introduces the tool to users.
-- **Problem:** `pkg/scanners/ansible/scanner.go` imports `gopkg.in/yaml.v3` directly, yet `go.mod` lists it as `// indirect`. `README.md` still says Dirac only scans Terraform code, plans, and state, omitting Ansible and Go.
+- **Problem:** `pkg/scanners/ansible/scanner.go` imports `gopkg.in/yaml.v3` directly, yet `go.mod` lists it as `// indirect`. `README.md` still says Diraq only scans Terraform code, plans, and state, omitting Ansible and Go.
 - **Fix:** Run `go mod tidy` and update the opening line of `README.md` to mention Ansible playbooks/modules and Go sources.
 - **If we skip it:** The next `go mod tidy` creates an unrelated diff, and new users think Ansible and Go are not supported.
 
 ### 13. Plugins start one by one instead of in parallel
 - **Location:** `internal/pluginhost/host.go:63-82`
 - **What this is:** `pluginhost.Start` spawns each discovered scanner binary, negotiates ephemeral mTLS certificates, and calls `Describe()`.
-- **Problem:** The loop starts all 5 plugins sequentially, adding ~400–600 ms of fixed startup latency to every `dirac scan` and `dirac plugin verify` run.
+- **Problem:** The loop starts all 5 plugins sequentially, adding ~400–600 ms of fixed startup latency to every `diraq scan` and `diraq plugin verify` run.
 - **Fix:** Launch discovered plugins concurrently in goroutines (closing any already-started plugins on error).
 - **If we skip it:** Every CLI run pays 5× serial process startup time.
 
@@ -144,7 +144,7 @@ Dirac is a Go command-line tool that scans source code and infrastructure files 
 
 ### 15. Direct oversized single-file target is silently skipped without logging
 - **Location:** `internal/engine/walker.go:63-73`
-- **What this is:** `walkTargets` handles both directory targets and direct single-file targets (`dirac scan huge.tfstate`).
+- **What this is:** `walkTargets` handles both directory targets and direct single-file targets (`diraq scan huge.tfstate`).
 - **Problem:** Directory walks log an info message when skipping a file above `--max-file-size`, whereas a direct single-file target above `--max-file-size` is dropped silently with no log and an empty CBOM.
 - **Fix:** Log the same `"skipping file exceeding max size"` message in the single-file branch (or return an error when an explicit file target exceeds `--max-file-size`).
 - **If we skip it:** Users scanning one large state file directly get an empty CBOM with no hint to raise `--max-file-size`.

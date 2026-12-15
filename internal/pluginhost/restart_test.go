@@ -6,15 +6,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dihedron/dirac/internal/pluginhost"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/internal/pluginhost"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 )
 
 // A crash seen with an expired per-file context must still restart the plugin,
 // and a second report of the same crash must be ignored (audit finding 3).
 func TestRestartAfterCrashWithExpiredContext(t *testing.T) {
 	dir := t.TempDir()
-	installMockPlugin(t, dir, "dirac-scanner-mock", true)
+	installMockPlugin(t, dir, "diraq-scanner-mock", true)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

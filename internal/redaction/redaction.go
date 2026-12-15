@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 )
 
 const (
@@ -134,10 +134,10 @@ func scrubAsset(asset *scannerv1.CryptoAsset) {
 
 	if len(asset.Attributes) > 0 {
 		for k, v := range asset.Attributes {
-			// Dirac's own flag: its name says secret, its value is not one.
+			// Diraq's own flag: its name says secret, its value is not one.
 			// Only the flag's one value passes, and only here: scanners still
 			// treat an input attribute of this name as sensitive.
-			if IsSensitiveKey(k) && (k != "dirac:hardcoded-secret" || v != "true") {
+			if IsSensitiveKey(k) && (k != "diraq:hardcoded-secret" || v != "true") {
 				delete(asset.Attributes, k)
 				continue
 			}

@@ -1,6 +1,6 @@
 # Backlog
 
-Items to analyse. None has an approved fix yet. Open audit findings are tracked in [dirac-audit.md](dirac-audit.md).
+Items to analyse. None has an approved fix yet. Open audit findings are tracked in [diraq-audit.md](diraq-audit.md).
 
 ## B1. Plugin values reach the CBOM without schema checks
 

@@ -1,4 +1,4 @@
-// Package command wires Dirac's root go-flags parser and subcommands.
+// Package command wires Diraq's root go-flags parser and subcommands.
 package command
 
 import (
@@ -7,19 +7,19 @@ import (
 	"fmt"
 	"io"
 
-	cmdrt "github.com/dihedron/dirac/internal/command"
-	"github.com/dihedron/dirac/internal/command/completion"
-	"github.com/dihedron/dirac/internal/command/plugin"
-	"github.com/dihedron/dirac/internal/command/scan"
-	"github.com/dihedron/dirac/internal/command/version"
-	"github.com/dihedron/dirac/internal/pluginhost"
+	cmdrt "github.com/dihedron/diraq/internal/command"
+	"github.com/dihedron/diraq/internal/command/completion"
+	"github.com/dihedron/diraq/internal/command/plugin"
+	"github.com/dihedron/diraq/internal/command/scan"
+	"github.com/dihedron/diraq/internal/command/version"
+	"github.com/dihedron/diraq/internal/pluginhost"
 	"github.com/jessevdk/go-flags"
 )
 
 // RootOptions defines global flags and top-level subcommands.
 type RootOptions struct {
-	LogLevel  string `long:"log-level" env:"DIRAC_LOG_LEVEL" default:"warn" description:"Log level (debug, info, warn, error)"`
-	LogFormat string `long:"log-format" env:"DIRAC_LOG_FORMAT" default:"text" description:"Log format (text, json)"`
+	LogLevel  string `long:"log-level" env:"DIRAQ_LOG_LEVEL" default:"warn" description:"Log level (debug, info, warn, error)"`
+	LogFormat string `long:"log-format" env:"DIRAQ_LOG_FORMAT" default:"text" description:"Log format (text, json)"`
 	Quiet     bool   `short:"q" long:"quiet" description:"Suppress non-error stderr output"`
 
 	Completion completion.Completion `command:"completion" description:"Print the completion script of a shell"`
@@ -44,7 +44,7 @@ func Execute(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	opts.Scan.RT = rt
 
 	parser := flags.NewParser(&opts, flags.HelpFlag|flags.PassDoubleDash)
-	parser.Name = "dirac"
+	parser.Name = "diraq"
 	opts.Completion.SetParser(parser)
 	parser.CommandHandler = func(cmd flags.Commander, cmdArgs []string) error {
 		logger, err := cmdrt.NewLogger(stderr, opts.LogLevel, opts.LogFormat, opts.Quiet)

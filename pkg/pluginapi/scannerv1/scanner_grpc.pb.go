@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.5.1
 // - protoc             v3.21.12
-// source: dirac/scanner/v1/scanner.proto
+// source: diraq/scanner/v1/scanner.proto
 
 package scannerv1
 
@@ -19,10 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ScannerService_Describe_FullMethodName = "/dirac.scanner.v1.ScannerService/Describe"
-	ScannerService_Match_FullMethodName    = "/dirac.scanner.v1.ScannerService/Match"
-	ScannerService_Scan_FullMethodName     = "/dirac.scanner.v1.ScannerService/Scan"
-	ScannerService_Health_FullMethodName   = "/dirac.scanner.v1.ScannerService/Health"
+	ScannerService_Describe_FullMethodName = "/diraq.scanner.v1.ScannerService/Describe"
+	ScannerService_Match_FullMethodName    = "/diraq.scanner.v1.ScannerService/Match"
+	ScannerService_Scan_FullMethodName     = "/diraq.scanner.v1.ScannerService/Scan"
+	ScannerService_Health_FullMethodName   = "/diraq.scanner.v1.ScannerService/Health"
 )
 
 // ScannerServiceClient is the client API for ScannerService service.
@@ -222,7 +222,7 @@ func _ScannerService_Health_Handler(srv interface{}, ctx context.Context, dec fu
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var ScannerService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "dirac.scanner.v1.ScannerService",
+	ServiceName: "diraq.scanner.v1.ScannerService",
 	HandlerType: (*ScannerServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -243,5 +243,5 @@ var ScannerService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "dirac/scanner/v1/scanner.proto",
+	Metadata: "diraq/scanner/v1/scanner.proto",
 }

@@ -1,8 +1,8 @@
 # Binaries and build outputs
 /bin/
 /dist/
-/dirac
-/dirac-scanner-*
+/diraq
+/diraq-scanner-*
 *.exe
 *.out
 coverage.txt

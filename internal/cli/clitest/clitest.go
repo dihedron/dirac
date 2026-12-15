@@ -1,4 +1,4 @@
-// Package clitest provides a test harness for executing Dirac CLI commands
+// Package clitest provides a test harness for executing Diraq CLI commands
 // in-process while capturing stdout, stderr, and exit codes.
 package clitest
 

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/dihedron/dirac/internal/command"
+	"github.com/dihedron/diraq/internal/command"
 )
 
 func TestParseByteSize(t *testing.T) {

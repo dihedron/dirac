@@ -1,4 +1,4 @@
-_APPLICATION_NAME := dirac
+_APPLICATION_NAME := diraq
 _APPLICATION_DESCRIPTION := Cryptographic asset scanner producing CycloneDX CBOMs
 _APPLICATION_COPYRIGHT := 2026 © Andrea Funtò
 _APPLICATION_LICENSE := Apache-2.0

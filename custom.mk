@@ -1,5 +1,5 @@
 #
-# compile is the default target: it builds dirac, the scanner plugins and their
+# compile is the default target: it builds diraq, the scanner plugins and their
 # checksum manifest
 #
 .DEFAULT_GOAL := compile
@@ -8,7 +8,7 @@
 # the CI workflow runs
 GOLANGCI_LINT_VERSION := 2.14
 
-MODULE := github.com/dihedron/dirac
+MODULE := github.com/dihedron/diraq
 BIN_DIR := bin
 PLUGIN_DIR := $(BIN_DIR)/plugins
 SCANNERS := terraform-hcl terraform-plan terraform-state ansible go
@@ -30,26 +30,26 @@ lint: ## check that the code is clean (gofmt, go vet, golangci-lint)
 	@golangci-lint run ./...
 
 .PHONY: compile
-compile: lint build plugins checksums ## lint and build dirac, the plugins and checksums into bin/
+compile: lint build plugins checksums ## lint and build diraq, the plugins and checksums into bin/
 
 .PHONY: build
-build: ## build the dirac host CLI into bin/
+build: ## build the diraq host CLI into bin/
 	@mkdir -p $(BIN_DIR)
-	CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o $(BIN_DIR)/dirac ./cmd/dirac
+	CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o $(BIN_DIR)/diraq ./cmd/diraq
 
 .PHONY: plugins
 plugins: ## build the scanner plugins into bin/plugins/
 	@mkdir -p $(PLUGIN_DIR)
 	@chmod 755 $(PLUGIN_DIR)
 	@for s in $(SCANNERS); do \
-		echo "Building dirac-scanner-$$s..."; \
-		CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o $(PLUGIN_DIR)/dirac-scanner-$$s ./cmd/dirac-scanner-$$s || exit 1; \
-		chmod 755 $(PLUGIN_DIR)/dirac-scanner-$$s; \
+		echo "Building diraq-scanner-$$s..."; \
+		CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o $(PLUGIN_DIR)/diraq-scanner-$$s ./cmd/diraq-scanner-$$s || exit 1; \
+		chmod 755 $(PLUGIN_DIR)/diraq-scanner-$$s; \
 	done
 
 .PHONY: checksums
 checksums: plugins ## write the SHA-256 manifest of the built plugins
-	@cd $(PLUGIN_DIR) && sha256sum dirac-scanner-* > checksums.sha256
+	@cd $(PLUGIN_DIR) && sha256sum diraq-scanner-* > checksums.sha256
 
 .PHONY: proto
 proto: ## generate the Go Protobuf and gRPC stubs from proto/
@@ -59,7 +59,7 @@ proto: ## generate the Go Protobuf and gRPC stubs from proto/
 		--go_opt=module=$(MODULE)/pkg/pluginapi \
 		--go-grpc_out=pkg/pluginapi \
 		--go-grpc_opt=module=$(MODULE)/pkg/pluginapi \
-		proto/dirac/scanner/v1/scanner.proto
+		proto/diraq/scanner/v1/scanner.proto
 
 .PHONY: test
 test: ## run the tests with the race detector
@@ -90,9 +90,9 @@ bench: ## run the benchmarks
 	@go test -run '^$$' -bench=. -benchmem ./...
 
 .PHONY: manual
-manual: ## set the single release Manual into build/pdf/dirac-manual.pdf with aldvs (sources: docs/manual.adoc)
+manual: ## set the single release Manual into build/pdf/diraq-manual.pdf with aldvs (sources: docs/manual.adoc)
 	@mkdir -p build/pdf
-	aldvs document compile -f pdf -o build/pdf/dirac-manual.pdf docs/manual.adoc
+	aldvs document compile -f pdf -o build/pdf/diraq-manual.pdf docs/manual.adoc
 
 .PHONY: clean
 clean: ## remove build output and coverage files

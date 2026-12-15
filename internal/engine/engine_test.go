@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dihedron/dirac/internal/cbom/cbomtest"
-	"github.com/dihedron/dirac/internal/engine"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/internal/cbom/cbomtest"
+	"github.com/dihedron/diraq/internal/engine"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 )
 
 type fakeScanner struct {
@@ -112,7 +112,7 @@ func TestWalkFilteringRoutingAndContextAttachment(t *testing.T) {
 	tfScanner := &fakeScanner{
 		meta: &scannerv1.DescribeResponse{
 			Id:         "terraform-hcl",
-			Name:       "dirac-scanner-terraform-hcl",
+			Name:       "diraq-scanner-terraform-hcl",
 			Version:    "0.1.0",
 			Extensions: []string{".tf"},
 		},
@@ -120,7 +120,7 @@ func TestWalkFilteringRoutingAndContextAttachment(t *testing.T) {
 	planScanner := &fakeScanner{
 		meta: &scannerv1.DescribeResponse{
 			Id:                   "terraform-plan",
-			Name:                 "dirac-scanner-terraform-plan",
+			Name:                 "diraq-scanner-terraform-plan",
 			Version:              "0.1.0",
 			Extensions:           []string{".json"},
 			RequiresContentMatch: true,
@@ -134,7 +134,7 @@ func TestWalkFilteringRoutingAndContextAttachment(t *testing.T) {
 	goScanner := &fakeScanner{
 		meta: &scannerv1.DescribeResponse{
 			Id:         "go",
-			Name:       "dirac-scanner-go",
+			Name:       "diraq-scanner-go",
 			Version:    "0.1.0",
 			Extensions: []string{".go"},
 		},
@@ -146,7 +146,7 @@ func TestWalkFilteringRoutingAndContextAttachment(t *testing.T) {
 		MaxFileSize:   1024,
 		Concurrency:   2,
 		FileTimeout:   5 * time.Second,
-		DiracVersion:  "0.1.0",
+		DiraqVersion:  "0.1.0",
 		Deterministic: true,
 		Pretty:        true,
 		Logger:        discardLogger(),
@@ -187,7 +187,7 @@ func TestPathTraversalAndRedactionAndFailOnError(t *testing.T) {
 	malicious := &fakeScanner{
 		meta: &scannerv1.DescribeResponse{
 			Id:         "malicious",
-			Name:       "dirac-scanner-malicious",
+			Name:       "diraq-scanner-malicious",
 			Version:    "0.1.0",
 			Extensions: []string{".tf"},
 		},
@@ -218,7 +218,7 @@ func TestPathTraversalAndRedactionAndFailOnError(t *testing.T) {
 
 	eng := engine.New(engine.Config{
 		Scanners:     []engine.ScannerClient{malicious},
-		DiracVersion: "0.1.0",
+		DiraqVersion: "0.1.0",
 		Logger:       discardLogger(),
 	})
 
@@ -237,7 +237,7 @@ func TestPathTraversalAndRedactionAndFailOnError(t *testing.T) {
 	failing := &fakeScanner{
 		meta: &scannerv1.DescribeResponse{
 			Id:         "failing",
-			Name:       "dirac-scanner-failing",
+			Name:       "diraq-scanner-failing",
 			Version:    "0.1.0",
 			Extensions: []string{".tf"},
 		},
@@ -274,7 +274,7 @@ func TestSymlinkSafety(t *testing.T) {
 	sc := &fakeScanner{
 		meta: &scannerv1.DescribeResponse{
 			Id:         "tf",
-			Name:       "dirac-scanner-tf",
+			Name:       "diraq-scanner-tf",
 			Version:    "0.1.0",
 			Extensions: []string{".tf"},
 		},
@@ -301,7 +301,7 @@ func TestSingleFileGlobsAndCancel(t *testing.T) {
 	cfgScanner := &fakeScanner{
 		meta: &scannerv1.DescribeResponse{
 			Id:            "ansible",
-			Name:          "dirac-scanner-ansible",
+			Name:          "diraq-scanner-ansible",
 			Version:       "0.1.0",
 			FilenameGlobs: []string{"ansible.cfg", "*.cfg"},
 		},
@@ -368,7 +368,7 @@ func TestOversizedSingleFileTargetLogsWarning(t *testing.T) {
 	sc := &fakeScanner{
 		meta: &scannerv1.DescribeResponse{
 			Id:         "terraform-state",
-			Name:       "dirac-scanner-terraform-state",
+			Name:       "diraq-scanner-terraform-state",
 			Version:    "0.1.0",
 			Extensions: []string{".tfstate"},
 		},

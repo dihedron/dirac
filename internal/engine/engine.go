@@ -17,10 +17,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/dihedron/dirac/internal/cbom"
-	"github.com/dihedron/dirac/internal/pluginhost"
-	"github.com/dihedron/dirac/internal/redaction"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/internal/cbom"
+	"github.com/dihedron/diraq/internal/pluginhost"
+	"github.com/dihedron/diraq/internal/redaction"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 )
 
 const (
@@ -57,7 +57,7 @@ type Config struct {
 	Concurrency    int
 	FileTimeout    time.Duration
 	FailOnError    bool
-	DiracVersion   string
+	DiraqVersion   string
 	Deterministic  bool
 	Pretty         bool
 	Logger         *slog.Logger
@@ -279,7 +279,7 @@ feed:
 
 	builder := cbom.NewBuilder(cbom.Options{
 		TargetName:    targetName,
-		DiracVersion:  e.cfg.DiracVersion,
+		DiraqVersion:  e.cfg.DiraqVersion,
 		FilesScanned:  len(scanned),
 		FilesErrored:  len(errored),
 		Deterministic: e.cfg.Deterministic,
@@ -339,7 +339,7 @@ func (e *Engine) executeJob(ctx context.Context, job scanJob, dirIndex map[strin
 	extraDiags := sanitizeLocations(resp, allowedPaths, job.scanner.ID())
 
 	meta := job.scanner.Metadata()
-	scannerName := "dirac-scanner-" + job.scanner.ID()
+	scannerName := "diraq-scanner-" + job.scanner.ID()
 	scannerVersion := "0.0.0"
 	if meta != nil {
 		if meta.GetName() != "" {
