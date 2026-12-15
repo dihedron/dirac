@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 )
 
 // ResourceInput is a format-neutral representation of a Terraform resource
@@ -80,13 +80,13 @@ func MapResource(in ResourceInput) ([]*scannerv1.CryptoAsset, []*scannerv1.Asset
 		assets, rels = mapVaultPKI(in)
 	}
 
-	// Attach resource metadata and any extra attributes (e.g. dirac:tf.action).
+	// Attach resource metadata and any extra attributes (e.g. diraq:tf.action).
 	for _, a := range assets {
 		if a.Attributes == nil {
 			a.Attributes = make(map[string]string)
 		}
 		if in.Address != "" {
-			a.Attributes["dirac:resource"] = in.Address
+			a.Attributes["diraq:resource"] = in.Address
 		}
 		for k, v := range in.ExtraAttrs {
 			a.Attributes[k] = v
@@ -463,7 +463,7 @@ func mapAWSTLSPolicy(in ResourceInput) ([]*scannerv1.CryptoAsset, []*scannerv1.A
 		},
 		Occurrences: occ,
 		Confidence:  scannerv1.Confidence_CONFIDENCE_HIGH,
-		Attributes:  map[string]string{"dirac:aws.tls_policy": policy},
+		Attributes:  map[string]string{"diraq:aws.tls_policy": policy},
 	}
 	return []*scannerv1.CryptoAsset{proto}, nil
 }

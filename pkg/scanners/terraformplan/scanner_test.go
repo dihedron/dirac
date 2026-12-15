@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/dirac/internal/cbom"
-	"github.com/dihedron/dirac/internal/cbom/cbomtest"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
-	"github.com/dihedron/dirac/pkg/scanners/terraformplan"
+	"github.com/dihedron/diraq/internal/cbom"
+	"github.com/dihedron/diraq/internal/cbom/cbomtest"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/terraformplan"
 )
 
 func TestDescribeHealthAndMatch(t *testing.T) {
@@ -131,13 +131,13 @@ func TestScanPlanChildModulesActionsSensitiveAndCBOM(t *testing.T) {
 
 	var foundKMSCreate, foundECDSAReplace, foundChildTLS bool
 	for _, a := range resp.Assets {
-		if a.Name == "RSA-4096" && a.Attributes["dirac:tf.action"] == "create" {
+		if a.Name == "RSA-4096" && a.Attributes["diraq:tf.action"] == "create" {
 			foundKMSCreate = true
 		}
-		if a.Name == "ECDSA-P-384" && a.Attributes["dirac:tf.action"] == "replace" {
+		if a.Name == "ECDSA-P-384" && a.Attributes["diraq:tf.action"] == "replace" {
 			foundECDSAReplace = true
 		}
-		if a.Name == "TLS 1.3" && a.Attributes["dirac:resource"] == "module.edge.aws_lb_listener.https" {
+		if a.Name == "TLS 1.3" && a.Attributes["diraq:resource"] == "module.edge.aws_lb_listener.https" {
 			foundChildTLS = true
 		}
 	}
@@ -146,8 +146,8 @@ func TestScanPlanChildModulesActionsSensitiveAndCBOM(t *testing.T) {
 	}
 
 	// Validate CycloneDX 1.7 JSON Schema.
-	b := cbom.NewBuilder(cbom.Options{TargetName: "plan-test", DiracVersion: "0.1.0", Deterministic: true})
-	b.AddResult(cbom.ScannerResult{ScannerID: "terraform-plan", ScannerName: "dirac-scanner-terraform-plan", ScannerVersion: "0.1.0", Response: resp})
+	b := cbom.NewBuilder(cbom.Options{TargetName: "plan-test", DiraqVersion: "0.1.0", Deterministic: true})
+	b.AddResult(cbom.ScannerResult{ScannerID: "terraform-plan", ScannerName: "diraq-scanner-terraform-plan", ScannerVersion: "0.1.0", Response: resp})
 	raw, err := b.EncodeJSON()
 	if err != nil {
 		t.Fatalf("EncodeJSON: %v", err)

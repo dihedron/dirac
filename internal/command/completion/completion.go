@@ -1,6 +1,6 @@
 // Package completion is the "completion" command: it prints the completion
 // script of a shell (bash, zsh, fish or PowerShell). The scripts are static,
-// built from the option parser, so pressing TAB never runs dirac.
+// built from the option parser, so pressing TAB never runs diraq.
 package completion
 
 import (
@@ -11,10 +11,10 @@ import (
 
 	"github.com/jessevdk/go-flags"
 
-	cmdrt "github.com/dihedron/dirac/internal/command"
+	cmdrt "github.com/dihedron/diraq/internal/command"
 )
 
-const program = "dirac"
+const program = "diraq"
 
 // Shells are the shells with a script.
 var Shells = []string{"bash", "fish", "powershell", "zsh"}

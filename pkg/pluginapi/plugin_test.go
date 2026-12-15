@@ -6,8 +6,8 @@ import (
 	"net"
 	"testing"
 
-	"github.com/dihedron/dirac/pkg/pluginapi"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/pluginapi"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/test/bufconn"
@@ -53,11 +53,11 @@ func TestHandshakeConstants(t *testing.T) {
 	if pluginapi.Handshake.ProtocolVersion != 1 {
 		t.Fatalf("ProtocolVersion = %d, want 1", pluginapi.Handshake.ProtocolVersion)
 	}
-	if pluginapi.Handshake.MagicCookieKey != "DIRAC_PLUGIN" {
-		t.Fatalf("MagicCookieKey = %q, want DIRAC_PLUGIN", pluginapi.Handshake.MagicCookieKey)
+	if pluginapi.Handshake.MagicCookieKey != "DIRAQ_PLUGIN" {
+		t.Fatalf("MagicCookieKey = %q, want DIRAQ_PLUGIN", pluginapi.Handshake.MagicCookieKey)
 	}
-	if pluginapi.Handshake.MagicCookieValue != "dirac-scanner-v1" {
-		t.Fatalf("MagicCookieValue = %q, want dirac-scanner-v1", pluginapi.Handshake.MagicCookieValue)
+	if pluginapi.Handshake.MagicCookieValue != "diraq-scanner-v1" {
+		t.Fatalf("MagicCookieValue = %q, want diraq-scanner-v1", pluginapi.Handshake.MagicCookieValue)
 	}
 	if pluginapi.MaxMessageSize != 64*1024*1024 {
 		t.Fatalf("MaxMessageSize = %d, want 64MiB", pluginapi.MaxMessageSize)

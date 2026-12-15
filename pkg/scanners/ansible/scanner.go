@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
-	"github.com/dihedron/dirac/pkg/scanners/terraformcommon"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/terraformcommon"
 	"gopkg.in/yaml.v3"
 )
 
@@ -41,7 +41,7 @@ func New(version string) *Scanner {
 func (s *Scanner) Describe(_ context.Context, _ *scannerv1.DescribeRequest) (*scannerv1.DescribeResponse, error) {
 	return &scannerv1.DescribeResponse{
 		Id:                   "ansible",
-		Name:                 "dirac-scanner-ansible",
+		Name:                 "diraq-scanner-ansible",
 		Version:              s.version,
 		Description:          "Scans Ansible playbooks, roles, vars, Vault headers, ansible.cfg, and custom Python modules",
 		Extensions:           []string{".yml", ".yaml", ".py"},
@@ -489,7 +489,7 @@ func addURITask(params map[string]any, occ []*scannerv1.Occurrence, line uint32,
 	}
 	attrs := map[string]string{}
 	if vc, ok := params["validate_certs"].(bool); ok && !vc {
-		attrs["dirac:tls.validate_certs"] = "false"
+		attrs["diraq:tls.validate_certs"] = "false"
 	}
 	resp.Assets = append(resp.Assets, &scannerv1.CryptoAsset{
 		LocalId:   fmt.Sprintf("ans-tls-%d", line),
@@ -526,7 +526,7 @@ func emitVaultAssets(rawHeader, relPath string, line uint32, symbol string) ([]*
 	kdfID := p + "-kdf"
 	matID := p + "-ct"
 
-	attrs := map[string]string{"dirac:ansible.vault_version": ver}
+	attrs := map[string]string{"diraq:ansible.vault_version": ver}
 	aesAsset := makeAlg(aesID, "AES-256-CTR", "block-cipher", "AES", "256", "", "ctr", occ)
 	aesAsset.Attributes = attrs
 	hmacAsset := makeAlg(hmacID, "HMAC-SHA-256", "mac", "HMAC", "256", "", "", occ)

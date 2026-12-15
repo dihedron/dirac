@@ -1,4 +1,4 @@
-// Package metadata holds the build information of dirac and its plugins: name,
+// Package metadata holds the build information of diraq and its plugins: name,
 // version, licence and the Git and Go details of the build.
 package metadata
 
@@ -10,11 +10,11 @@ import (
 )
 
 // These variables are set at build time with -ldflags
-// "-X github.com/dihedron/dirac/pkg/metadata.Version=1.2.3"; the Makefile
+// "-X github.com/dihedron/diraq/pkg/metadata.Version=1.2.3"; the Makefile
 // and goreleaser do it.
 var (
 	// Name is the name of the application.
-	Name = "dirac"
+	Name = "diraq"
 	// Description is a one-liner description of the application.
 	Description = "Cryptographic asset scanner producing CycloneDX CBOMs"
 	// Copyright is the copyright clause of the application.

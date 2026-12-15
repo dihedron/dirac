@@ -15,19 +15,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dihedron/dirac/internal/pluginhost"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/internal/pluginhost"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 )
 
 var compiledMockBinary string
 
 func TestMain(m *testing.M) {
-	tmpDir, err := os.MkdirTemp("", "dirac-pluginhost-test-*")
+	tmpDir, err := os.MkdirTemp("", "diraq-pluginhost-test-*")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mkdirtemp: %v\n", err)
 		os.Exit(1)
 	}
-	binName := "dirac-scanner-mock"
+	binName := "diraq-scanner-mock"
 	if runtime.GOOS == "windows" {
 		binName += ".exe"
 	}
@@ -86,9 +86,9 @@ func testLogger() *slog.Logger {
 func TestDiscoverPrecedenceAndVerify(t *testing.T) {
 	dir1 := t.TempDir()
 	dir2 := t.TempDir()
-	bin1, _, sum1 := installMockPlugin(t, dir1, "dirac-scanner-mock", true)
-	installMockPlugin(t, dir2, "dirac-scanner-mock", true)
-	installMockPlugin(t, dir2, "dirac-scanner-second", true)
+	bin1, _, sum1 := installMockPlugin(t, dir1, "diraq-scanner-mock", true)
+	installMockPlugin(t, dir2, "diraq-scanner-mock", true)
+	installMockPlugin(t, dir2, "diraq-scanner-second", true)
 
 	plugins, err := pluginhost.Discover(pluginhost.DiscoverOptions{
 		PluginDirs: []string{dir1, dir2},
@@ -122,9 +122,9 @@ func TestSecurityVerificationRejectsTamperedAndUnverifiedAndWorldWritable(t *tes
 
 	t.Run("tampered binary rejected before exec (T1)", func(t *testing.T) {
 		dir := t.TempDir()
-		_, manifest, _ := installMockPlugin(t, dir, "dirac-scanner-mock", true)
+		_, manifest, _ := installMockPlugin(t, dir, "diraq-scanner-mock", true)
 		// Corrupt expected hash in manifest.
-		if err := os.WriteFile(manifest, []byte("0000000000000000000000000000000000000000000000000000000000000000  dirac-scanner-mock\n"), 0o644); err != nil {
+		if err := os.WriteFile(manifest, []byte("0000000000000000000000000000000000000000000000000000000000000000  diraq-scanner-mock\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		_, err := pluginhost.Start(ctx, pluginhost.StartOptions{
@@ -139,7 +139,7 @@ func TestSecurityVerificationRejectsTamperedAndUnverifiedAndWorldWritable(t *tes
 
 	t.Run("unverified plugin rejected unless explicitly allowed (T1)", func(t *testing.T) {
 		dir := t.TempDir()
-		installMockPlugin(t, dir, "dirac-scanner-mock", false)
+		installMockPlugin(t, dir, "diraq-scanner-mock", false)
 
 		_, err := pluginhost.Start(ctx, pluginhost.StartOptions{
 			PluginDirs: []string{dir},
@@ -164,7 +164,7 @@ func TestSecurityVerificationRejectsTamperedAndUnverifiedAndWorldWritable(t *tes
 	if runtime.GOOS != "windows" {
 		t.Run("world-writable binary rejected on Unix (T1)", func(t *testing.T) {
 			dir := t.TempDir()
-			binPath, _, _ := installMockPlugin(t, dir, "dirac-scanner-mock", true)
+			binPath, _, _ := installMockPlugin(t, dir, "diraq-scanner-mock", true)
 			if err := os.Chmod(binPath, 0o777); err != nil {
 				t.Fatal(err)
 			}
@@ -178,7 +178,7 @@ func TestSecurityVerificationRejectsTamperedAndUnverifiedAndWorldWritable(t *tes
 		})
 		t.Run("world-writable directory without sticky bit rejected on Unix (T1)", func(t *testing.T) {
 			dir := t.TempDir()
-			installMockPlugin(t, dir, "dirac-scanner-mock", true)
+			installMockPlugin(t, dir, "diraq-scanner-mock", true)
 			if err := os.Chmod(dir, 0o777); err != nil {
 				t.Fatal(err)
 			}
@@ -195,7 +195,7 @@ func TestSecurityVerificationRejectsTamperedAndUnverifiedAndWorldWritable(t *tes
 
 func TestEnvSanitizationAutoMTLSAndCrashRecovery(t *testing.T) {
 	dir := t.TempDir()
-	installMockPlugin(t, dir, "dirac-scanner-mock", true)
+	installMockPlugin(t, dir, "diraq-scanner-mock", true)
 
 	// Set sensitive environment variables in the host process (T4).
 	t.Setenv("AWS_SECRET_ACCESS_KEY", "test-secret-aws-value")
@@ -243,7 +243,7 @@ func TestEnvSanitizationAutoMTLSAndCrashRecovery(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Scan(CHECK_ENV) error = %v", err)
 	}
-	if got := envResp.Assets[0].Attributes["dirac:leaked"]; got != "" {
+	if got := envResp.Assets[0].Attributes["diraq:leaked"]; got != "" {
 		t.Fatalf("sensitive host env vars leaked into plugin: %q", got)
 	}
 
@@ -287,7 +287,7 @@ func TestEnvSanitizationAutoMTLSAndCrashRecovery(t *testing.T) {
 }
 
 func TestDefaultPluginDirsAndChecksumErrors(t *testing.T) {
-	t.Setenv("DIRAC_PLUGIN_DIR", "/opt/dirac/a"+string(os.PathListSeparator)+"/opt/dirac/b")
+	t.Setenv("DIRAQ_PLUGIN_DIR", "/opt/diraq/a"+string(os.PathListSeparator)+"/opt/diraq/b")
 	t.Setenv("XDG_DATA_HOME", "/tmp/xdg-test")
 	dirs := pluginhost.DefaultPluginDirs([]string{"/custom/dir", "/custom/dir"})
 	if len(dirs) < 3 || dirs[0] != "/custom/dir" {
@@ -301,13 +301,13 @@ func TestDefaultPluginDirsAndChecksumErrors(t *testing.T) {
 	if _, err := pluginhost.ParseChecksumFile(badManifest); err == nil {
 		t.Fatal("expected error for malformed checksum line")
 	}
-	if err := os.WriteFile(badManifest, []byte("shorthex  dirac-scanner-mock\n"), 0o644); err != nil {
+	if err := os.WriteFile(badManifest, []byte("shorthex  diraq-scanner-mock\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pluginhost.ParseChecksumFile(badManifest); err == nil {
 		t.Fatal("expected error for short SHA-256 digest")
 	}
-	if err := os.WriteFile(badManifest, []byte("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz  dirac-scanner-mock\n"), 0o644); err != nil {
+	if err := os.WriteFile(badManifest, []byte("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz  diraq-scanner-mock\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pluginhost.ParseChecksumFile(badManifest); err == nil {
@@ -326,7 +326,7 @@ func TestCorruptAutoManifestAndUnknownAllowlist(t *testing.T) {
 
 	t.Run("corrupt checksums.sha256 in plugin dir fails even with AllowUnverifiedPlugins (AUD-02)", func(t *testing.T) {
 		dir := t.TempDir()
-		installMockPlugin(t, dir, "dirac-scanner-mock", false)
+		installMockPlugin(t, dir, "diraq-scanner-mock", false)
 		if err := os.WriteFile(filepath.Join(dir, "checksums.sha256"), []byte("corrupt-line\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -348,7 +348,7 @@ func TestCorruptAutoManifestAndUnknownAllowlist(t *testing.T) {
 			t.Fatal(err)
 		}
 		goodDir := t.TempDir()
-		installMockPlugin(t, goodDir, "dirac-scanner-mock", true)
+		installMockPlugin(t, goodDir, "diraq-scanner-mock", true)
 		plugins, err := pluginhost.Discover(pluginhost.DiscoverOptions{PluginDirs: []string{emptyBad, goodDir}})
 		if err != nil || len(plugins) != 1 {
 			t.Fatalf("Discover = (%v, %v), want 1 plugin", plugins, err)
@@ -357,7 +357,7 @@ func TestCorruptAutoManifestAndUnknownAllowlist(t *testing.T) {
 
 	t.Run("unknown scanner ID in Allowlist fails with ErrPluginNotFound (AUD-05)", func(t *testing.T) {
 		dir := t.TempDir()
-		installMockPlugin(t, dir, "dirac-scanner-mock", true)
+		installMockPlugin(t, dir, "diraq-scanner-mock", true)
 		_, err := pluginhost.Discover(pluginhost.DiscoverOptions{
 			PluginDirs: []string{dir},
 			Allowlist:  []string{"mock", "typo-scanner"},
@@ -374,10 +374,10 @@ func TestParallelStartAndCleanupOnPartialFailure(t *testing.T) {
 
 	t.Run("starts multiple plugins concurrently and serves all", func(t *testing.T) {
 		dir := t.TempDir()
-		_, _, sumA := installMockPlugin(t, dir, "dirac-scanner-alpha", false)
-		_, _, sumB := installMockPlugin(t, dir, "dirac-scanner-beta", false)
-		_, _, sumC := installMockPlugin(t, dir, "dirac-scanner-gamma", false)
-		manifest := fmt.Sprintf("%s  dirac-scanner-alpha\n%s  dirac-scanner-beta\n%s  dirac-scanner-gamma\n", sumA, sumB, sumC)
+		_, _, sumA := installMockPlugin(t, dir, "diraq-scanner-alpha", false)
+		_, _, sumB := installMockPlugin(t, dir, "diraq-scanner-beta", false)
+		_, _, sumC := installMockPlugin(t, dir, "diraq-scanner-gamma", false)
+		manifest := fmt.Sprintf("%s  diraq-scanner-alpha\n%s  diraq-scanner-beta\n%s  diraq-scanner-gamma\n", sumA, sumB, sumC)
 		if err := os.WriteFile(filepath.Join(dir, "checksums.sha256"), []byte(manifest), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -409,12 +409,12 @@ func TestParallelStartAndCleanupOnPartialFailure(t *testing.T) {
 
 	t.Run("partial launch failure cleans up siblings and preserves root error", func(t *testing.T) {
 		dir := t.TempDir()
-		_, _, sumA := installMockPlugin(t, dir, "dirac-scanner-alpha", false)
-		_, _, sumC := installMockPlugin(t, dir, "dirac-scanner-gamma", false)
+		_, _, sumA := installMockPlugin(t, dir, "diraq-scanner-alpha", false)
+		_, _, sumC := installMockPlugin(t, dir, "diraq-scanner-gamma", false)
 
 		// Create a valid-checksum non-plugin binary that exits immediately on launch.
 		badData := []byte("#!/bin/sh\nexit 1\n")
-		badPath := filepath.Join(dir, "dirac-scanner-beta")
+		badPath := filepath.Join(dir, "diraq-scanner-beta")
 		if err := os.WriteFile(badPath, badData, 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -424,7 +424,7 @@ func TestParallelStartAndCleanupOnPartialFailure(t *testing.T) {
 			}
 		}
 		badSum := sha256.Sum256(badData)
-		manifest := fmt.Sprintf("%s  dirac-scanner-alpha\n%s  dirac-scanner-beta\n%s  dirac-scanner-gamma\n",
+		manifest := fmt.Sprintf("%s  diraq-scanner-alpha\n%s  diraq-scanner-beta\n%s  diraq-scanner-gamma\n",
 			sumA, hex.EncodeToString(badSum[:]), sumC)
 		if err := os.WriteFile(filepath.Join(dir, "checksums.sha256"), []byte(manifest), 0o644); err != nil {
 			t.Fatal(err)

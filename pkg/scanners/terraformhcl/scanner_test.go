@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/dirac/internal/cbom"
-	"github.com/dihedron/dirac/internal/cbom/cbomtest"
-	"github.com/dihedron/dirac/internal/redaction"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
-	"github.com/dihedron/dirac/pkg/scanners/terraformhcl"
+	"github.com/dihedron/diraq/internal/cbom"
+	"github.com/dihedron/diraq/internal/cbom/cbomtest"
+	"github.com/dihedron/diraq/internal/redaction"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/terraformhcl"
 )
 
 func TestDescribeHealthAndMatch(t *testing.T) {
@@ -130,7 +130,7 @@ resource "azurerm_key_vault_key" "dynamic_key" {
 		if a.Name == "TLS 1.3" {
 			foundTLS13 = true
 		}
-		if a.Attributes["dirac:resource"] == "azurerm_key_vault_key.dynamic_key" && a.Confidence == scannerv1.Confidence_CONFIDENCE_LOW {
+		if a.Attributes["diraq:resource"] == "azurerm_key_vault_key.dynamic_key" && a.Confidence == scannerv1.Confidence_CONFIDENCE_LOW {
 			foundUnresolvedLow = true
 		}
 	}
@@ -139,8 +139,8 @@ resource "azurerm_key_vault_key" "dynamic_key" {
 	}
 
 	// Validate end-to-end CycloneDX 1.7 schema compliance.
-	b := cbom.NewBuilder(cbom.Options{TargetName: "hcl-test", DiracVersion: "0.1.0", Deterministic: true})
-	b.AddResult(cbom.ScannerResult{ScannerID: "terraform-hcl", ScannerName: "dirac-scanner-terraform-hcl", ScannerVersion: "0.1.0", Response: resp})
+	b := cbom.NewBuilder(cbom.Options{TargetName: "hcl-test", DiraqVersion: "0.1.0", Deterministic: true})
+	b.AddResult(cbom.ScannerResult{ScannerID: "terraform-hcl", ScannerName: "diraq-scanner-terraform-hcl", ScannerVersion: "0.1.0", Response: resp})
 	raw, err := b.EncodeJSON()
 	if err != nil {
 		t.Fatalf("EncodeJSON: %v", err)
@@ -184,7 +184,7 @@ func TestScanTFJSONAndInlinePrivateKeyRedacted(t *testing.T) {
 		t.Fatalf("Scan(inline) error = %v", err)
 	}
 	redaction.ScrubResponse(inlineResp)
-	if len(inlineResp.Assets) != 1 || inlineResp.Assets[0].Attributes["dirac:hardcoded-secret"] != "true" {
+	if len(inlineResp.Assets) != 1 || inlineResp.Assets[0].Attributes["diraq:hardcoded-secret"] != "true" {
 		t.Fatalf("expected 1 hardcoded-secret asset after redaction, got %+v", inlineResp.Assets)
 	}
 	if strings.Contains(inlineResp.String(), fakeBody) {

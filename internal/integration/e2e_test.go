@@ -21,11 +21,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dihedron/dirac/internal/cbom/cbomtest"
+	"github.com/dihedron/diraq/internal/cbom/cbomtest"
 )
 
 var (
-	builtDiracBin  string
+	builtDiraqBin  string
 	builtPluginDir string
 )
 
@@ -38,7 +38,7 @@ var allScanners = []string{
 }
 
 func TestMain(m *testing.M) {
-	tmpRoot, err := os.MkdirTemp("", "dirac-e2e-*")
+	tmpRoot, err := os.MkdirTemp("", "diraq-e2e-*")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mkdirtemp: %v\n", err)
 		os.Exit(1)
@@ -70,8 +70,8 @@ func TestMain(m *testing.M) {
 		return nil
 	}
 
-	builtDiracBin = filepath.Join(tmpRoot, "dirac"+ext)
-	if err := buildBin("../../cmd/dirac", builtDiracBin); err != nil {
+	builtDiraqBin = filepath.Join(tmpRoot, "diraq"+ext)
+	if err := buildBin("../../cmd/diraq", builtDiraqBin); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		_ = os.RemoveAll(tmpRoot)
 		os.Exit(1)
@@ -79,9 +79,9 @@ func TestMain(m *testing.M) {
 
 	var manifest strings.Builder
 	for _, s := range allScanners {
-		binName := "dirac-scanner-" + s + ext
+		binName := "diraq-scanner-" + s + ext
 		dst := filepath.Join(builtPluginDir, binName)
-		if err := buildBin("../../cmd/dirac-scanner-"+s, dst); err != nil {
+		if err := buildBin("../../cmd/diraq-scanner-"+s, dst); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			_ = os.RemoveAll(tmpRoot)
 			os.Exit(1)
@@ -106,9 +106,9 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-func runDirac(t *testing.T, args ...string) (stdout, stderr string, exitCode int) {
+func runDiraq(t *testing.T, args ...string) (stdout, stderr string, exitCode int) {
 	t.Helper()
-	cmd := exec.Command(builtDiracBin, args...)
+	cmd := exec.Command(builtDiraqBin, args...)
 	var outBuf, errBuf bytes.Buffer
 	cmd.Stdout = &outBuf
 	cmd.Stderr = &errBuf
@@ -117,7 +117,7 @@ func runDirac(t *testing.T, args ...string) (stdout, stderr string, exitCode int
 		if ee, ok := err.(*exec.ExitError); ok {
 			return outBuf.String(), errBuf.String(), ee.ExitCode()
 		}
-		t.Fatalf("exec dirac %v: %v", args, err)
+		t.Fatalf("exec diraq %v: %v", args, err)
 	}
 	return outBuf.String(), errBuf.String(), 0
 }
@@ -149,7 +149,7 @@ func generateStateCertAndKey(t *testing.T) (privPEM, certPEM, privBodySnippet st
 
 	tmpl := &x509.Certificate{
 		SerialNumber: big.NewInt(777),
-		Subject:      pkix.Name{CommonName: "e2e.example.test", Organization: []string{"Dirac E2E"}},
+		Subject:      pkix.Name{CommonName: "e2e.example.test", Organization: []string{"Diraq E2E"}},
 		NotBefore:    time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
 		NotAfter:     time.Date(2028, 1, 1, 0, 0, 0, 0, time.UTC),
 	}
@@ -162,7 +162,7 @@ func generateStateCertAndKey(t *testing.T) (privPEM, certPEM, privBodySnippet st
 }
 
 func TestE2EPluginCommands(t *testing.T) {
-	out, stderr, code := runDirac(t, "plugin", "verify", "--plugin-dir", builtPluginDir)
+	out, stderr, code := runDiraq(t, "plugin", "verify", "--plugin-dir", builtPluginDir)
 	if code != 0 {
 		t.Fatalf("plugin verify failed (code=%d): %s", code, stderr)
 	}
@@ -172,7 +172,7 @@ func TestE2EPluginCommands(t *testing.T) {
 		}
 	}
 
-	listOut, stderr, code := runDirac(t, "plugin", "list", "--plugin-dir", builtPluginDir, "--json")
+	listOut, stderr, code := runDiraq(t, "plugin", "list", "--plugin-dir", builtPluginDir, "--json")
 	if code != 0 {
 		t.Fatalf("plugin list failed (code=%d): %s", code, stderr)
 	}
@@ -182,7 +182,7 @@ func TestE2EPluginCommands(t *testing.T) {
 	}
 
 	for _, s := range allScanners {
-		infoOut, stderr, code := runDirac(t, "plugin", "info", "--plugin-dir", builtPluginDir, "--json", s)
+		infoOut, stderr, code := runDiraq(t, "plugin", "info", "--plugin-dir", builtPluginDir, "--json", s)
 		if code != 0 {
 			t.Fatalf("plugin info %s failed (code=%d): %s", s, code, stderr)
 		}
@@ -305,11 +305,11 @@ func initCrypto() {
 	out1 := filepath.Join(t.TempDir(), "cbom1.json")
 	out2 := filepath.Join(t.TempDir(), "cbom2.json")
 
-	_, stderr1, code1 := runDirac(t, "scan", "--plugin-dir", builtPluginDir, "--deterministic", "--output", out1, repo)
+	_, stderr1, code1 := runDiraq(t, "scan", "--plugin-dir", builtPluginDir, "--deterministic", "--output", out1, repo)
 	if code1 != 0 {
 		t.Fatalf("first scan failed (code=%d): %s", code1, stderr1)
 	}
-	_, stderr2, code2 := runDirac(t, "scan", "--plugin-dir", builtPluginDir, "--deterministic", "--output", out2, repo)
+	_, stderr2, code2 := runDiraq(t, "scan", "--plugin-dir", builtPluginDir, "--deterministic", "--output", out2, repo)
 	if code2 != 0 {
 		t.Fatalf("second scan failed (code=%d): %s", code2, stderr2)
 	}
@@ -344,11 +344,11 @@ func initCrypto() {
 
 	// Assert findings from ALL 5 scanners made it into the unified CBOM.
 	for _, want := range []string{
-		"dirac-scanner-terraform-hcl",
-		"dirac-scanner-terraform-plan",
-		"dirac-scanner-terraform-state",
-		"dirac-scanner-ansible",
-		"dirac-scanner-go",
+		"diraq-scanner-terraform-hcl",
+		"diraq-scanner-terraform-plan",
+		"diraq-scanner-terraform-state",
+		"diraq-scanner-ansible",
+		"diraq-scanner-go",
 		"RSA-4096",
 		"AES-256-GCM",
 		"TLS 1.3",
@@ -374,7 +374,7 @@ func TestE2ETamperedPluginRejectedWithExitCode3(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		ext = ".exe"
 	}
-	binName := "dirac-scanner-go" + ext
+	binName := "diraq-scanner-go" + ext
 	src, err := os.ReadFile(filepath.Join(builtPluginDir, binName))
 	if err != nil {
 		t.Fatal(err)
@@ -392,14 +392,14 @@ func TestE2ETamperedPluginRejectedWithExitCode3(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, _, verCode := runDirac(t, "plugin", "verify", "--plugin-dir", tamperDir)
+	_, _, verCode := runDiraq(t, "plugin", "verify", "--plugin-dir", tamperDir)
 	if verCode != 3 {
 		t.Fatalf("tampered plugin verify exit = %d, want 3", verCode)
 	}
 
 	target := t.TempDir()
 	writeFixture(t, target, "a.go", []byte("package a\n"))
-	_, _, scanCode := runDirac(t, "scan", "--plugin-dir", tamperDir, target)
+	_, _, scanCode := runDiraq(t, "scan", "--plugin-dir", tamperDir, target)
 	if scanCode != 3 {
 		t.Fatalf("tampered plugin scan exit = %d, want 3", scanCode)
 	}

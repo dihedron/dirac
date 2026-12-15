@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/dirac/internal/cbom"
-	"github.com/dihedron/dirac/internal/cbom/cbomtest"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
-	"github.com/dihedron/dirac/pkg/scanners/golang"
+	"github.com/dihedron/diraq/internal/cbom"
+	"github.com/dihedron/diraq/internal/cbom/cbomtest"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/golang"
 )
 
 func TestDescribeHealthAndMatch(t *testing.T) {
@@ -199,8 +199,8 @@ func encryptAll(key []byte, dynBits int) {
 	}
 
 	// Validate CycloneDX 1.7 JSON Schema.
-	b := cbom.NewBuilder(cbom.Options{TargetName: "go-test", DiracVersion: "0.1.0", Deterministic: true})
-	b.AddResult(cbom.ScannerResult{ScannerID: "go", ScannerName: "dirac-scanner-go", ScannerVersion: "0.1.0", Response: resp})
+	b := cbom.NewBuilder(cbom.Options{TargetName: "go-test", DiraqVersion: "0.1.0", Deterministic: true})
+	b.AddResult(cbom.ScannerResult{ScannerID: "go", ScannerName: "diraq-scanner-go", ScannerVersion: "0.1.0", Response: resp})
 	raw, err := b.EncodeJSON()
 	if err != nil {
 		t.Fatalf("EncodeJSON: %v", err)
@@ -293,13 +293,13 @@ func TestX() { _ = sha256.Sum256(nil) }
 		t.Fatalf("expected *_test.go skipped by default, got %d assets (err=%v)", len(r1.Assets), err)
 	}
 
-	// Included with dirac:scope=test when include_tests=true.
+	// Included with diraq:scope=test when include_tests=true.
 	r2, err := sc.Scan(context.Background(), &scannerv1.ScanRequest{
 		RelativePath: "pkg/a_test.go",
 		Content:      []byte(src),
 		Options:      map[string]string{"include_tests": "true"},
 	})
-	if err != nil || len(r2.Assets) != 1 || r2.Assets[0].Attributes["dirac:scope"] != "test" {
+	if err != nil || len(r2.Assets) != 1 || r2.Assets[0].Attributes["diraq:scope"] != "test" {
 		t.Fatalf("expected 1 test-scoped asset, got %+v (err=%v)", r2.Assets, err)
 	}
 

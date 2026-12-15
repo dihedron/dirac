@@ -4,7 +4,7 @@
 
 version: 2
 
-project_name: dirac
+project_name: diraq
 
 env:
   - CGO_ENABLED=0
@@ -16,12 +16,12 @@ before:
     - make manual
     # the plugins' checksum manifests are appended to by the build hooks, so
     # they start empty
-    - sh -c 'rm -rf build/plugins build/completions && mkdir -p build/completions && go run ./cmd/dirac completion bash >build/completions/dirac && go run ./cmd/dirac completion zsh >build/completions/_dirac && go run ./cmd/dirac completion fish >build/completions/dirac.fish && go run ./cmd/dirac completion powershell >build/completions/dirac.ps1'
+    - sh -c 'rm -rf build/plugins build/completions && mkdir -p build/completions && go run ./cmd/diraq completion bash >build/completions/diraq && go run ./cmd/diraq completion zsh >build/completions/_diraq && go run ./cmd/diraq completion fish >build/completions/diraq.fish && go run ./cmd/diraq completion powershell >build/completions/diraq.ps1'
 
 builds:
-  - id: dirac
-    main: ./cmd/dirac
-    binary: dirac
+  - id: diraq
+    main: ./cmd/diraq
+    binary: diraq
     goos: &goos [linux, windows, darwin]
     goarch: &goarch [amd64, arm64]
     # one amd64 level, so that one checksum manifest matches the packaged plugins
@@ -47,8 +47,8 @@ builds:
   # each plugin appends its digest to the manifest of its platform, which goes
   # next to the plugins in the archives and packages (threat T1)
   - id: terraform-hcl
-    main: ./cmd/dirac-scanner-terraform-hcl
-    binary: dirac-scanner-terraform-hcl
+    main: ./cmd/diraq-scanner-terraform-hcl
+    binary: diraq-scanner-terraform-hcl
     goos: *goos
     goarch: *goarch
     goamd64: [v1]
@@ -60,8 +60,8 @@ builds:
         - cmd: sh -c 'd=build/plugins/{{ .Os }}_{{ .Arch }} && mkdir -p "$d" && cp "{{ .Path }}" "$d/" && cd "$d" && sha256sum "{{ .Name }}" >>checksums.sha256'
 
   - id: terraform-plan
-    main: ./cmd/dirac-scanner-terraform-plan
-    binary: dirac-scanner-terraform-plan
+    main: ./cmd/diraq-scanner-terraform-plan
+    binary: diraq-scanner-terraform-plan
     goos: *goos
     goarch: *goarch
     goamd64: [v1]
@@ -71,8 +71,8 @@ builds:
     hooks: *manifest
 
   - id: terraform-state
-    main: ./cmd/dirac-scanner-terraform-state
-    binary: dirac-scanner-terraform-state
+    main: ./cmd/diraq-scanner-terraform-state
+    binary: diraq-scanner-terraform-state
     goos: *goos
     goarch: *goarch
     goamd64: [v1]
@@ -82,8 +82,8 @@ builds:
     hooks: *manifest
 
   - id: ansible
-    main: ./cmd/dirac-scanner-ansible
-    binary: dirac-scanner-ansible
+    main: ./cmd/diraq-scanner-ansible
+    binary: diraq-scanner-ansible
     goos: *goos
     goarch: *goarch
     goamd64: [v1]
@@ -93,8 +93,8 @@ builds:
     hooks: *manifest
 
   - id: go
-    main: ./cmd/dirac-scanner-go
-    binary: dirac-scanner-go
+    main: ./cmd/diraq-scanner-go
+    binary: diraq-scanner-go
     goos: *goos
     goarch: *goarch
     goamd64: [v1]
@@ -104,11 +104,11 @@ builds:
     hooks: *manifest
 
 archives:
-  - id: dirac
-    ids: [dirac]
+  - id: diraq
+    ids: [diraq]
     formats: [tar.gz]
     name_template: >-
-      dirac_
+      diraq_
       {{- .Version }}_
       {{- title .Os }}_
       {{- if eq .Arch "amd64" }}x86_64{{ else }}{{ .Arch }}{{ end }}
@@ -120,24 +120,24 @@ archives:
       - NOTICE.md
       - README.md
       - licenses/*
-      - src: build/pdf/dirac-manual.pdf
-        dst: docs/dirac-manual.pdf
+      - src: build/pdf/diraq-manual.pdf
+        dst: docs/diraq-manual.pdf
       - src: build/completions/*
         dst: completions/
-      # dirac looks for its plugins in plugins/ next to itself
+      # diraq looks for its plugins in plugins/ next to itself
       - src: "build/plugins/{{ .Os }}_{{ .Arch }}/*"
         dst: plugins/
         strip_parent: true
 
 nfpms:
-  - id: dirac
-    package_name: dirac
-    ids: [dirac]
+  - id: diraq
+    package_name: diraq
+    ids: [diraq]
     description: |
-      dirac scans Terraform code, plans and state, Ansible playbooks and
+      diraq scans Terraform code, plans and state, Ansible playbooks and
       modules, and Go sources for cryptographic assets and writes a
       CycloneDX 1.7 CBOM.
-    homepage: "https://github.com/dihedron/dirac"
+    homepage: "https://github.com/dihedron/diraq"
     maintainer: "Andrea Funtò <dihedron.dev@gmail.com>"
     vendor: "Andrea Funtò"
     license: "Apache-2.0"
@@ -155,21 +155,21 @@ nfpms:
         type: origin
     contents:
       - src: ./NOTICE.md
-        dst: /usr/share/doc/dirac/NOTICE.md
-      - src: ./build/pdf/dirac-manual.pdf
-        dst: /usr/share/doc/dirac/dirac-manual.pdf
-      - src: ./build/completions/dirac
-        dst: /usr/share/bash-completion/completions/dirac
-      - src: ./build/completions/_dirac
-        dst: /usr/share/zsh/site-functions/_dirac
-      - src: ./build/completions/dirac.fish
-        dst: /usr/share/fish/vendor_completions.d/dirac.fish
-      - src: "build/plugins/{{ .Os }}_{{ .Arch }}/dirac-scanner-*"
-        dst: /usr/lib/dirac/plugins/
+        dst: /usr/share/doc/diraq/NOTICE.md
+      - src: ./build/pdf/diraq-manual.pdf
+        dst: /usr/share/doc/diraq/diraq-manual.pdf
+      - src: ./build/completions/diraq
+        dst: /usr/share/bash-completion/completions/diraq
+      - src: ./build/completions/_diraq
+        dst: /usr/share/zsh/site-functions/_diraq
+      - src: ./build/completions/diraq.fish
+        dst: /usr/share/fish/vendor_completions.d/diraq.fish
+      - src: "build/plugins/{{ .Os }}_{{ .Arch }}/diraq-scanner-*"
+        dst: /usr/lib/diraq/plugins/
         file_info:
           mode: 0755
       - src: "build/plugins/{{ .Os }}_{{ .Arch }}/checksums.sha256"
-        dst: /usr/lib/dirac/plugins/checksums.sha256
+        dst: /usr/lib/diraq/plugins/checksums.sha256
 
 source:
   enabled: true

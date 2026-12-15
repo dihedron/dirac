@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dihedron/dirac/internal/engine"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/internal/engine"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 )
 
 func goScanner() *fakeScanner {
@@ -129,7 +129,7 @@ func TestGlobRoutingIgnoresCaseAndSkipsOtherJSON(t *testing.T) {
 	hcl := &fakeScanner{
 		meta: &scannerv1.DescribeResponse{
 			Id:                   "terraform-hcl",
-			Name:                 "dirac-scanner-terraform-hcl",
+			Name:                 "diraq-scanner-terraform-hcl",
 			Extensions:           []string{".tf", ".tfvars"},
 			FilenameGlobs:        []string{"*.tf", "*.tfvars", "*.tf.json", "*.tfvars.json"},
 			RequiresContentMatch: false,
@@ -144,7 +144,7 @@ func TestGlobRoutingIgnoresCaseAndSkipsOtherJSON(t *testing.T) {
 	plan := &fakeScanner{
 		meta: &scannerv1.DescribeResponse{
 			Id:                   "terraform-plan",
-			Name:                 "dirac-scanner-terraform-plan",
+			Name:                 "diraq-scanner-terraform-plan",
 			Extensions:           []string{".json"},
 			RequiresContentMatch: true,
 		},

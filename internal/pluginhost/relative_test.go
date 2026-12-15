@@ -4,12 +4,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/dihedron/dirac/internal/pluginhost"
+	"github.com/dihedron/diraq/internal/pluginhost"
 )
 
 func TestRelativePluginDirGivesAbsolutePaths(t *testing.T) {
 	dir := t.TempDir()
-	installMockPlugin(t, dir, "dirac-scanner-mock", true)
+	installMockPlugin(t, dir, "diraq-scanner-mock", true)
 	t.Chdir(dir)
 	// without a folder part, exec would search PATH instead
 	found, err := pluginhost.Discover(pluginhost.DiscoverOptions{PluginDirs: []string{"."}})

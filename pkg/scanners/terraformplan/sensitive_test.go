@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
-	"github.com/dihedron/dirac/pkg/scanners/terraformplan"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/terraformplan"
 )
 
 func TestSensitiveValuesInsideListsAreDropped(t *testing.T) {

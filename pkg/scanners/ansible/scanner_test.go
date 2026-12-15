@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/dirac/internal/cbom"
-	"github.com/dihedron/dirac/internal/cbom/cbomtest"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
-	"github.com/dihedron/dirac/pkg/scanners/ansible"
+	"github.com/dihedron/diraq/internal/cbom"
+	"github.com/dihedron/diraq/internal/cbom/cbomtest"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/ansible"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -253,9 +253,9 @@ def run_module():
 	}
 
 	// Validate combined CBOM against official CycloneDX 1.7 JSON Schema.
-	b := cbom.NewBuilder(cbom.Options{TargetName: "ansible-test", DiracVersion: "0.1.0", Deterministic: true})
+	b := cbom.NewBuilder(cbom.Options{TargetName: "ansible-test", DiraqVersion: "0.1.0", Deterministic: true})
 	for _, r := range []*scannerv1.ScanResponse{pbResp, vaultResp, cfgResp, pyResp} {
-		b.AddResult(cbom.ScannerResult{ScannerID: "ansible", ScannerName: "dirac-scanner-ansible", ScannerVersion: "0.1.0", Response: r})
+		b.AddResult(cbom.ScannerResult{ScannerID: "ansible", ScannerName: "diraq-scanner-ansible", ScannerVersion: "0.1.0", Response: r})
 	}
 	raw, err := b.EncodeJSON()
 	if err != nil {
@@ -318,8 +318,8 @@ def run_module():
 		}
 	}
 
-	b := cbom.NewBuilder(cbom.Options{TargetName: "py-ciphers", DiracVersion: "0.1.0", Deterministic: true})
-	b.AddResult(cbom.ScannerResult{ScannerID: "ansible", ScannerName: "dirac-scanner-ansible", ScannerVersion: "0.1.0", Response: resp})
+	b := cbom.NewBuilder(cbom.Options{TargetName: "py-ciphers", DiraqVersion: "0.1.0", Deterministic: true})
+	b.AddResult(cbom.ScannerResult{ScannerID: "ansible", ScannerName: "diraq-scanner-ansible", ScannerVersion: "0.1.0", Response: resp})
 	raw, err := b.EncodeJSON()
 	if err != nil {
 		t.Fatalf("EncodeJSON: %v", err)

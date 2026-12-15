@@ -10,7 +10,7 @@ import (
 )
 
 // slogBridge adapts a caller-supplied log/slog.Logger to hclog.Logger so
-// HashiCorp go-plugin logs flow through Dirac's structured logging pipeline.
+// HashiCorp go-plugin logs flow through Diraq's structured logging pipeline.
 type slogBridge struct {
 	logger *slog.Logger
 	name   string

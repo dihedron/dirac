@@ -1,4 +1,4 @@
-// Package scan implements the `dirac scan` command.
+// Package scan implements the `diraq scan` command.
 package scan
 
 import (
@@ -9,24 +9,24 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dihedron/dirac/internal/command"
-	"github.com/dihedron/dirac/internal/engine"
-	"github.com/dihedron/dirac/internal/pluginhost"
-	"github.com/dihedron/dirac/pkg/metadata"
-	"github.com/dihedron/dirac/pkg/pluginapi"
+	"github.com/dihedron/diraq/internal/command"
+	"github.com/dihedron/diraq/internal/engine"
+	"github.com/dihedron/diraq/internal/pluginhost"
+	"github.com/dihedron/diraq/pkg/metadata"
+	"github.com/dihedron/diraq/pkg/pluginapi"
 )
 
 // maxScanFileSize reserves 4 MiB below pluginapi.MaxMessageSize (64 MiB) for
 // Protobuf framing and attached sibling context files (up to 2 MiB).
 const maxScanFileSize = pluginapi.MaxMessageSize - 4*1024*1024
 
-// Command implements `dirac scan [flags] <target>...`.
+// Command implements `diraq scan [flags] <target>...`.
 type Command struct {
-	Output                 string        `short:"o" long:"output" env:"DIRAC_OUTPUT" default:"-" description:"Output file path for CycloneDX 1.7 JSON ('-' for stdout)"`
-	PluginDirs             []string      `long:"plugin-dir" description:"Directory containing dirac-scanner-* binaries (repeatable)"`
-	ChecksumFile           string        `long:"plugin-checksums" env:"DIRAC_PLUGIN_CHECKSUMS" description:"Path to SHA-256 checksum manifest"`
+	Output                 string        `short:"o" long:"output" env:"DIRAQ_OUTPUT" default:"-" description:"Output file path for CycloneDX 1.7 JSON ('-' for stdout)"`
+	PluginDirs             []string      `long:"plugin-dir" description:"Directory containing diraq-scanner-* binaries (repeatable)"`
+	ChecksumFile           string        `long:"plugin-checksums" env:"DIRAQ_PLUGIN_CHECKSUMS" description:"Path to SHA-256 checksum manifest"`
 	AllowUnverifiedPlugins bool          `long:"allow-unverified-plugins" description:"Permit running plugins without checksum verification"`
-	Scanners               string        `long:"scanners" env:"DIRAC_SCANNERS" description:"Comma-separated allowlist of scanner IDs"`
+	Scanners               string        `long:"scanners" env:"DIRAQ_SCANNERS" description:"Comma-separated allowlist of scanner IDs"`
 	Exclude                []string      `long:"exclude" description:"Glob pattern to exclude (repeatable)"`
 	NoGitIgnore            bool          `long:"no-gitignore" description:"Do not honor .gitignore files"`
 	IncludeTests           bool          `long:"include-tests" description:"Include test source files (e.g. *_test.go)"`
@@ -45,7 +45,7 @@ type Command struct {
 	RT *command.Runtime `no-flag:"true"`
 }
 
-// Execute runs `dirac scan`.
+// Execute runs `diraq scan`.
 func (c *Command) Execute(_ []string) error {
 	maxBytes, err := command.ParseByteSize(c.MaxFileSize)
 	if err != nil {
@@ -106,7 +106,7 @@ func (c *Command) Execute(_ []string) error {
 		Concurrency:    concurrency,
 		FileTimeout:    c.FileTimeout,
 		FailOnError:    c.FailOnError,
-		DiracVersion:   metadata.Version,
+		DiraqVersion:   metadata.Version,
 		Deterministic:  c.Deterministic,
 		Pretty:         !c.Compact,
 		Logger:         c.RT.Logger,

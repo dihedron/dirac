@@ -12,20 +12,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/dirac/cmd/dirac/command"
-	"github.com/dihedron/dirac/internal/cbom/cbomtest"
-	"github.com/dihedron/dirac/internal/cli/clitest"
+	"github.com/dihedron/diraq/cmd/diraq/command"
+	"github.com/dihedron/diraq/internal/cbom/cbomtest"
+	"github.com/dihedron/diraq/internal/cli/clitest"
 )
 
 var testMockBin string
 
 func TestMain(m *testing.M) {
-	tmpDir, err := os.MkdirTemp("", "dirac-cli-test-*")
+	tmpDir, err := os.MkdirTemp("", "diraq-cli-test-*")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mkdirtemp: %v\n", err)
 		os.Exit(1)
 	}
-	name := "dirac-scanner-mock"
+	name := "diraq-scanner-mock"
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
@@ -79,7 +79,7 @@ func TestVersionCommand(t *testing.T) {
 	if compact.ExitCode != 0 {
 		t.Fatalf("version exit = %d, stderr = %s", compact.ExitCode, compact.Stderr)
 	}
-	if !strings.HasPrefix(strings.TrimSpace(compact.Stdout), "dirac ") {
+	if !strings.HasPrefix(strings.TrimSpace(compact.Stdout), "diraq ") {
 		t.Fatalf("unexpected compact version: %q", compact.Stdout)
 	}
 
@@ -114,7 +114,7 @@ func TestPluginCommands(t *testing.T) {
 
 	// plugin info
 	infoRes := clitest.Run(command.Execute, "plugin", "info", "--plugin-dir", pluginDir, "mock")
-	if infoRes.ExitCode != 0 || !strings.Contains(infoRes.Stdout, "dirac-scanner-mock") {
+	if infoRes.ExitCode != 0 || !strings.Contains(infoRes.Stdout, "diraq-scanner-mock") {
 		t.Fatalf("plugin info = (%d, %q, %q)", infoRes.ExitCode, infoRes.Stdout, infoRes.Stderr)
 	}
 
@@ -198,7 +198,7 @@ func TestScanCommandEndToEnd(t *testing.T) {
 
 	// Help flag exits 0.
 	helpRes := clitest.Run(command.Execute, "--help")
-	if helpRes.ExitCode != 0 || !strings.Contains(helpRes.Stdout, "dirac") {
+	if helpRes.ExitCode != 0 || !strings.Contains(helpRes.Stdout, "diraq") {
 		t.Fatalf("--help = (%d, %q)", helpRes.ExitCode, helpRes.Stdout)
 	}
 

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
-	"github.com/dihedron/dirac/pkg/scanners/terraformstate"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/terraformstate"
 )
 
 // Values that Terraform itself marks sensitive must not reach the response,

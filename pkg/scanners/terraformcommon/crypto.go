@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dihedron/dirac/internal/redaction"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/internal/redaction"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -211,7 +211,7 @@ func DetectInlinePEM(val, location string, line uint32, symbol string) ([]*scann
 			}},
 			Confidence: scannerv1.Confidence_CONFIDENCE_HIGH,
 			Attributes: map[string]string{
-				"dirac:hardcoded-secret": "true",
+				"diraq:hardcoded-secret": "true",
 			},
 		}
 		return []*scannerv1.CryptoAsset{asset}, nil

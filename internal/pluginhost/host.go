@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/dihedron/dirac/pkg/pluginapi"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/pluginapi"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 	"github.com/hashicorp/go-plugin"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"

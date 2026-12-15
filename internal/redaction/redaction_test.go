@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dihedron/dirac/internal/redaction"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/internal/redaction"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 )
 
 func syntheticECPrivateKeyPEM(t *testing.T) string {
@@ -122,8 +122,8 @@ func TestScrubResponse(t *testing.T) {
 					},
 				},
 				Attributes: map[string]string{
-					"dirac:resource":         "tls_private_key.example",
-					"dirac:hardcoded-secret": "true",
+					"diraq:resource":         "tls_private_key.example",
+					"diraq:hardcoded-secret": "true",
 					"private_key":            privPEM,
 					"password":               "s3cr3t",
 				},
@@ -157,19 +157,19 @@ func TestScrubResponse(t *testing.T) {
 	if _, exists := asset.Attributes["password"]; exists {
 		t.Fatal("sensitive attribute password must be dropped")
 	}
-	if asset.Attributes["dirac:resource"] != "tls_private_key.example" {
-		t.Fatalf("safe attribute altered: %q", asset.Attributes["dirac:resource"])
+	if asset.Attributes["diraq:resource"] != "tls_private_key.example" {
+		t.Fatalf("safe attribute altered: %q", asset.Attributes["diraq:resource"])
 	}
-	if asset.Attributes["dirac:hardcoded-secret"] != "true" {
-		t.Fatalf("dirac:hardcoded-secret flag dropped or altered: %q", asset.Attributes["dirac:hardcoded-secret"])
+	if asset.Attributes["diraq:hardcoded-secret"] != "true" {
+		t.Fatalf("diraq:hardcoded-secret flag dropped or altered: %q", asset.Attributes["diraq:hardcoded-secret"])
 	}
 	// only the flag itself passes: any other value under its name is dropped
 	for _, v := range []string{privPEM, "s3cr3t"} {
 		smuggled := &scannerv1.ScanResponse{Assets: []*scannerv1.CryptoAsset{{
-			Attributes: map[string]string{"dirac:hardcoded-secret": v},
+			Attributes: map[string]string{"diraq:hardcoded-secret": v},
 		}}}
 		redaction.ScrubResponse(smuggled)
-		if got, ok := smuggled.Assets[0].Attributes["dirac:hardcoded-secret"]; ok {
+		if got, ok := smuggled.Assets[0].Attributes["diraq:hardcoded-secret"]; ok {
 			t.Fatalf("value %q passed under the flag's name as %q", v, got)
 		}
 	}

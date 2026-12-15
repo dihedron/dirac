@@ -6,7 +6,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/dihedron/dirac/cmd/dirac/command"
+	"github.com/dihedron/diraq/cmd/diraq/command"
 )
 
 func main() {

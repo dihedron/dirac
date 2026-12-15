@@ -3,7 +3,7 @@ package registry_test
 import (
 	"testing"
 
-	"github.com/dihedron/dirac/internal/cbom/registry"
+	"github.com/dihedron/diraq/internal/cbom/registry"
 )
 
 func TestNormalizeCurve(t *testing.T) {

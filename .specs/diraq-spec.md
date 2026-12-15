@@ -1,8 +1,8 @@
-# Dirac — Cryptographic Asset Scanner and CBOM Generator Specification
+# Diraq — Cryptographic Asset Scanner and CBOM Generator Specification
 
 - **Status:** Approved
 - **Target Version:** v0.1.0
-- **Module / Binary:** `github.com/dihedron/dirac` (`dirac`)
+- **Module / Binary:** `github.com/dihedron/diraq` (`diraq`)
 - **CBOM Standard:** CycloneDX 1.7 JSON (`http://cyclonedx.org/schema/bom-1.7.schema.json`)
 - **Plugin Transport:** HashiCorp `go-plugin` over gRPC / Protobuf (`AutoMTLS`)
 - **Language / Build Constraint:** Go (standard library first, `CGO_ENABLED=0`, no cgo)
@@ -11,7 +11,7 @@
 
 ## 1. Overview & Goals
 
-Dirac is a static analysis CLI application and Go library that scans text-based source code and infrastructure artifacts for cryptographic assets and emits a standards-compliant **CycloneDX 1.7 JSON** Cryptography Bill of Materials (CBOM).
+Diraq is a static analysis CLI application and Go library that scans text-based source code and infrastructure artifacts for cryptographic assets and emits a standards-compliant **CycloneDX 1.7 JSON** Cryptography Bill of Materials (CBOM).
 
 ### 1.1 Goals
 
@@ -39,27 +39,27 @@ Dirac is a static analysis CLI application and Go library that scans text-based 
 
 ## 2. Project Structure
 
-Dirac follows the same repository layout as `aldvs`, `veho`, and `ligo`:
+Diraq follows the same repository layout as `aldvs`, `veho`, and `ligo`:
 
 ```text
-dirac/
+diraq/
 ├── .specs/                             # Approved design specifications & backlog
-│   └── dirac-spec.md
+│   └── diraq-spec.md
 ├── cmd/
-│   ├── dirac/                          # Host CLI entry point
+│   ├── diraq/                          # Host CLI entry point
 │   │   ├── main.go
 │   │   └── command/                    # Root go-flags command wiring
-│   ├── dirac-scanner-terraform-hcl/    # External go-plugin binary: Terraform HCL
-│   ├── dirac-scanner-terraform-plan/   # External go-plugin binary: Terraform Plan JSON
-│   ├── dirac-scanner-terraform-state/  # External go-plugin binary: Terraform State JSON
-│   ├── dirac-scanner-ansible/          # External go-plugin binary: Ansible playbooks & modules
-│   └── dirac-scanner-go/               # External go-plugin binary: Go source code
+│   ├── diraq-scanner-terraform-hcl/    # External go-plugin binary: Terraform HCL
+│   ├── diraq-scanner-terraform-plan/   # External go-plugin binary: Terraform Plan JSON
+│   ├── diraq-scanner-terraform-state/  # External go-plugin binary: Terraform State JSON
+│   ├── diraq-scanner-ansible/          # External go-plugin binary: Ansible playbooks & modules
+│   └── diraq-scanner-go/               # External go-plugin binary: Go source code
 ├── proto/
-│   └── dirac/scanner/v1/
+│   └── diraq/scanner/v1/
 │       └── scanner.proto               # Versioned gRPC/Protobuf plugin contract
 ├── pkg/
 │   ├── pluginapi/                      # Public Go SDK: generated pb, go-plugin handshake, Serve() helper
-│   └── scanners/                       # Pure-Go scanner engines (imported by cmd/dirac-scanner-*)
+│   └── scanners/                       # Pure-Go scanner engines (imported by cmd/diraq-scanner-*)
 │       ├── terraformhcl/
 │       ├── terraformplan/
 │       ├── terraformstate/
@@ -85,7 +85,7 @@ dirac/
 └── go.sum
 ```
 
-> **Note on `pkg/scanners/*` vs `cmd/dirac-scanner-*`:** Putting scanner logic in `pkg/scanners/<name>` and keeping `cmd/dirac-scanner-<name>/main.go` as a thin `pluginapi.Serve(...)` wrapper allows fast unit testing, fuzzing, and benchmarking directly on the scanner packages while end-to-end integration tests execute the compiled plugin binaries through `go-plugin`.
+> **Note on `pkg/scanners/*` vs `cmd/diraq-scanner-*`:** Putting scanner logic in `pkg/scanners/<name>` and keeping `cmd/diraq-scanner-<name>/main.go` as a thin `pluginapi.Serve(...)` wrapper allows fast unit testing, fuzzing, and benchmarking directly on the scanner packages while end-to-end integration tests execute the compiled plugin binaries through `go-plugin`.
 
 ---
 
@@ -93,15 +93,15 @@ dirac/
 
 ```mermaid
 flowchart LR
-    CLI["dirac CLI (go-flags)"] --> Engine["Scan Engine (internal/engine)"]
+    CLI["diraq CLI (go-flags)"] --> Engine["Scan Engine (internal/engine)"]
     Engine --> Walker["Safe File Walker & Sniffer"]
     Engine --> Host["Plugin Host (internal/pluginhost)"]
     Host --> Verify["SHA-256 & Perm Verification"]
-    Host <-->|gRPC + AutoMTLS| P1["dirac-scanner-terraform-hcl"]
-    Host <-->|gRPC + AutoMTLS| P2["dirac-scanner-terraform-plan"]
-    Host <-->|gRPC + AutoMTLS| P3["dirac-scanner-terraform-state"]
-    Host <-->|gRPC + AutoMTLS| P4["dirac-scanner-ansible"]
-    Host <-->|gRPC + AutoMTLS| P5["dirac-scanner-go"]
+    Host <-->|gRPC + AutoMTLS| P1["diraq-scanner-terraform-hcl"]
+    Host <-->|gRPC + AutoMTLS| P2["diraq-scanner-terraform-plan"]
+    Host <-->|gRPC + AutoMTLS| P3["diraq-scanner-terraform-state"]
+    Host <-->|gRPC + AutoMTLS| P4["diraq-scanner-ansible"]
+    Host <-->|gRPC + AutoMTLS| P5["diraq-scanner-go"]
     Engine --> Redact["Redaction Layer (internal/redaction)"]
     Redact --> Builder["CBOM 1.7 Builder & Registry (internal/cbom)"]
     Builder --> Out["CycloneDX 1.7 JSON"]
@@ -110,7 +110,7 @@ flowchart LR
 ### Execution Flow
 
 1. CLI parses arguments via `github.com/jessevdk/go-flags`, initializes `log/slog`, and builds a root `context.Context` with cancellation (`SIGINT`/`SIGTERM`) and optional global timeout.
-2. `pluginhost` discovers plugin binaries matching `dirac-scanner-*` in configured plugin directories, validates filesystem permissions and SHA-256 checksums, starts each selected plugin once via `hashicorp/go-plugin` (`AutoMTLS`), and calls `Describe()`.
+2. `pluginhost` discovers plugin binaries matching `diraq-scanner-*` in configured plugin directories, validates filesystem permissions and SHA-256 checksums, starts each selected plugin once via `hashicorp/go-plugin` (`AutoMTLS`), and calls `Describe()`.
 3. `engine` walks target paths safely (skipping binary files, `.git`, excluded globs, oversized files, and symlink escapes).
 4. For each candidate file, `engine` routes by `Describe()` extensions/globs and—when extensions are ambiguous (`.json`, `.yml`, `.yaml`, `.py`)—calls `Match()` with the file path and the whole file for `.json` and Terraform state, otherwise an 8 KiB prefix.
 5. Matched files are dispatched concurrently to the relevant plugin(s) via `Scan()`.
@@ -121,40 +121,40 @@ flowchart LR
 
 ## 4. Command-Line Interface
 
-CLI parsing uses `github.com/jessevdk/go-flags`. Commands live in `internal/command/<object>`, wired from `cmd/dirac/command`, and tested with `internal/cli/clitest`.
+CLI parsing uses `github.com/jessevdk/go-flags`. Commands live in `internal/command/<object>`, wired from `cmd/diraq/command`, and tested with `internal/cli/clitest`.
 
 ### 4.1 Global Flags
 
 | Flag | Env Var | Default | Description |
 | --- | --- | --- | --- |
-| `--log-level` | `DIRAC_LOG_LEVEL` | `warn` | `debug`, `info`, `warn`, `error` |
-| `--log-format` | `DIRAC_LOG_FORMAT` | `text` | `text` or `json` (written to stderr) |
+| `--log-level` | `DIRAQ_LOG_LEVEL` | `warn` | `debug`, `info`, `warn`, `error` |
+| `--log-format` | `DIRAQ_LOG_FORMAT` | `text` | `text` or `json` (written to stderr) |
 | `-q, --quiet` | | `false` | Suppress non-error stderr output |
 
-### 4.2 `dirac version`
+### 4.2 `diraq version`
 
 ```text
-dirac version [-v|--verbose]
+diraq version [-v|--verbose]
 ```
 
-- **Compact mode (default):** Single line, e.g. `dirac 0.1.0` (or `dirac 0.0.0` for unstamped dev checkouts).
+- **Compact mode (default):** Single line, e.g. `diraq 0.1.0` (or `diraq 0.0.0` for unstamped dev checkouts).
 - **Verbose mode (`-v` / `--verbose`):** Multi-line structured output including application name, semantic version, git commit, build timestamp, Go toolchain version, target OS/arch, license, author, and packaging environment.
 
-### 4.3 `dirac scan`
+### 4.3 `diraq scan`
 
 ```text
-dirac scan [flags] <target>...
+diraq scan [flags] <target>...
 ```
 
 `<target>...` accepts one or more file or directory paths.
 
 | Flag | Env Var | Default | Description |
 | --- | --- | --- | --- |
-| `-o, --output` | `DIRAC_OUTPUT` | `-` (stdout) | Output file path for CycloneDX 1.7 JSON |
-| `--plugin-dir` | `DIRAC_PLUGIN_DIR` | see §5.2 | Repeatable directory containing `dirac-scanner-*` binaries |
-| `--plugin-checksums` | `DIRAC_PLUGIN_CHECKSUMS` | *(auto-detect)* | Path to SHA-256 checksum manifest (`sha256sum` format) |
+| `-o, --output` | `DIRAQ_OUTPUT` | `-` (stdout) | Output file path for CycloneDX 1.7 JSON |
+| `--plugin-dir` | `DIRAQ_PLUGIN_DIR` | see §5.2 | Repeatable directory containing `diraq-scanner-*` binaries |
+| `--plugin-checksums` | `DIRAQ_PLUGIN_CHECKSUMS` | *(auto-detect)* | Path to SHA-256 checksum manifest (`sha256sum` format) |
 | `--allow-unverified-plugins` | | `false` | Permit running plugins without checksum verification (dev/explicit opt-in; logged as warning) |
-| `--scanners` | `DIRAC_SCANNERS` | *(all discovered)* | Comma-separated allowlist of scanner IDs (e.g. `terraform-hcl,go`) |
+| `--scanners` | `DIRAQ_SCANNERS` | *(all discovered)* | Comma-separated allowlist of scanner IDs (e.g. `terraform-hcl,go`) |
 | `--exclude` | | *(none)* | Repeatable glob patterns to skip (e.g. `**/testdata/**`, `vendor/**`) |
 | `--no-gitignore` | | `false` | Do not honor `.gitignore` rules during directory walk |
 | `--include-tests` | | `false` | Include language test files (e.g. `*_test.go`) in scan |
@@ -167,13 +167,13 @@ dirac scan [flags] <target>...
 | `--pretty` | | `true` | Pretty-print JSON output (`--pretty=false` for compact JSON) |
 | `--deterministic` | | `false` | Omit volatile `timestamp` and use deterministic `serialNumber` derived from canonical BOM hash (for CI/golden tests) |
 
-### 4.4 `dirac plugin <verb>`
+### 4.4 `diraq plugin <verb>`
 
 Follows the `<object> <verb>` convention:
 
-- `dirac plugin list [--plugin-dir <dir>] [--json]` — Lists discovered plugins with ID, version, binary path, supported extensions, and verification status (`verified`, `unverified`, `failed`).
-- `dirac plugin info <id> [--plugin-dir <dir>] [--json]` — Launches the plugin briefly, calls `Describe()`, and displays full metadata, capabilities, supported file types, and binary SHA-256 digest.
-- `dirac plugin verify [<id>] [--plugin-dir <dir>] [--plugin-checksums <file>]` — Verifies filesystem permissions, SHA-256 checksums, and performs a handshake + `Health()` probe against one or all discovered plugins. Exits `3` on any verification failure.
+- `diraq plugin list [--plugin-dir <dir>] [--json]` — Lists discovered plugins with ID, version, binary path, supported extensions, and verification status (`verified`, `unverified`, `failed`).
+- `diraq plugin info <id> [--plugin-dir <dir>] [--json]` — Launches the plugin briefly, calls `Describe()`, and displays full metadata, capabilities, supported file types, and binary SHA-256 digest.
+- `diraq plugin verify [<id>] [--plugin-dir <dir>] [--plugin-checksums <file>]` — Verifies filesystem permissions, SHA-256 checksums, and performs a handshake + `Health()` probe against one or all discovered plugins. Exits `3` on any verification failure.
 
 ### 4.5 Exit Codes
 
@@ -195,20 +195,20 @@ Follows the `<object> <verb>` convention:
 - **Protocol Versioning:** `VersionedPlugins` map starting at protocol version `1`.
 - **Handshake Config:**
   - `ProtocolVersion`: `1`
-  - `MagicCookieKey`: `"DIRAC_PLUGIN"`
-  - `MagicCookieValue`: `"dirac-scanner-v1"`
+  - `MagicCookieKey`: `"DIRAQ_PLUGIN"`
+  - `MagicCookieValue`: `"diraq-scanner-v1"`
 - **gRPC Message Limits:** Host and plugins configure `MaxRecvMsgSize` and `MaxSendMsgSize` to `64 MiB` (supporting large Terraform plan/state JSONs) while honoring `--max-file-size`.
 - **Logging:** Host supplies an `hclog.Logger` bridge that forwards structured plugin logs to the host's `log/slog` logger tagged with `plugin_id=<id>`. Plugins MUST NEVER write non-protocol data to stdout (stdout is reserved for `go-plugin` negotiation).
 
 ### 5.2 Plugin Discovery & Precedence
 
-Plugin binaries MUST follow the naming convention `dirac-scanner-<id>` (or `dirac-scanner-<id>.exe` on Windows), where `<id>` matches `^[a-z0-9][a-z0-9-]{0,62}$`.
+Plugin binaries MUST follow the naming convention `diraq-scanner-<id>` (or `diraq-scanner-<id>.exe` on Windows), where `<id>` matches `^[a-z0-9][a-z0-9-]{0,62}$`.
 
 Search order (first match per `<id>` wins; duplicate IDs in the *same* directory fail fast with exit code `2`):
 1. Directories passed via `--plugin-dir` (in CLI argument order).
-2. Colon-separated paths in `DIRAC_PLUGIN_DIR`.
-3. Directory containing the `dirac` executable (`<exe_dir>/plugins` and `<exe_dir>`).
-4. User data directory (`$XDG_DATA_HOME/dirac/plugins` or `~/.local/share/dirac/plugins`).
+2. Colon-separated paths in `DIRAQ_PLUGIN_DIR`.
+3. Directory containing the `diraq` executable (`<exe_dir>/plugins` and `<exe_dir>`).
+4. User data directory (`$XDG_DATA_HOME/diraq/plugins` or `~/.local/share/diraq/plugins`).
 
 ### 5.3 Plugin Verification
 
@@ -222,22 +222,22 @@ Search order (first match per `<id>` wins; duplicate IDs in the *same* directory
 
 ### 5.4 Process Lifecycle & Resilience
 
-- Each selected plugin is spawned **once** per `dirac scan` run and reused across all routed files via concurrent gRPC calls. Plugins are all verified first, then started in parallel; if one fails to start, the others are shut down and the scan does not run.
-- Before spawning, the host strips sensitive environment variables (Section 10, Threat T4) and passes only an explicit minimal allowlist (`PATH`, `HOME`, `TMPDIR`, `LANG`, `TZ`, plus `DIRAC_PLUGIN`).
+- Each selected plugin is spawned **once** per `diraq scan` run and reused across all routed files via concurrent gRPC calls. Plugins are all verified first, then started in parallel; if one fails to start, the others are shut down and the scan does not run.
+- Before spawning, the host strips sensitive environment variables (Section 10, Threat T4) and passes only an explicit minimal allowlist (`PATH`, `HOME`, `TMPDIR`, `LANG`, `TZ`, plus `DIRAQ_PLUGIN`).
 - If a plugin crashes mid-scan:
   - In-flight RPCs on that plugin return an error recorded as a file diagnostic.
   - `pluginhost` restarts the crashed plugin at most **once** per scan (`maxRestarts = 1`). The restart has its own 10-second deadline, independent of the failed call, and callers that saw the same crash do not wait for it again.
   - A second crash marks the plugin dead for the remainder of the scan and records a scan-level error.
 - On completion or `context` cancellation, every plugin client is shut down cleanly via `client.Kill()` with a 5-second grace period before `SIGKILL`.
 
-### 5.5 Protobuf Contract (`proto/dirac/scanner/v1/scanner.proto`)
+### 5.5 Protobuf Contract (`proto/diraq/scanner/v1/scanner.proto`)
 
 ```protobuf
 syntax = "proto3";
 
-package dirac.scanner.v1;
+package diraq.scanner.v1;
 
-option go_package = "github.com/dihedron/dirac/pkg/pluginapi/scannerv1;scannerv1";
+option go_package = "github.com/dihedron/diraq/pkg/pluginapi/scannerv1;scannerv1";
 
 service ScannerService {
   // Describe returns static metadata and file-matching hints for the scanner.
@@ -328,7 +328,7 @@ message CryptoAsset {
 
   repeated Occurrence occurrences = 9;
   Confidence confidence = 10;
-  map<string, string> attributes = 11;   // Mapped to dirac:* CycloneDX properties
+  map<string, string> attributes = 11;   // Mapped to diraq:* CycloneDX properties
 }
 
 message AlgorithmProperties {
@@ -434,7 +434,7 @@ message HealthResponse {
 
 ### 6.1 Document Envelope
 
-Every output file MUST validate against `bom-1.7.schema.json` and `cryptography-defs.schema.json`. The tests enforce this with `internal/cbom/cbomtest`; `dirac` does not validate at run time, so the schemas and the validator stay out of the shipped binary:
+Every output file MUST validate against `bom-1.7.schema.json` and `cryptography-defs.schema.json`. The tests enforce this with `internal/cbom/cbomtest`; `diraq` does not validate at run time, so the schemas and the validator stay out of the shipped binary:
 
 ```json
 {
@@ -449,12 +449,12 @@ Every output file MUST validate against `bom-1.7.schema.json` and `cryptography-
       "components": [
         {
           "type": "application",
-          "name": "dirac",
+          "name": "diraq",
           "version": "0.1.0"
         },
         {
           "type": "application",
-          "name": "dirac-scanner-terraform-hcl",
+          "name": "diraq-scanner-terraform-hcl",
           "version": "0.1.0"
         }
       ]
@@ -465,9 +465,9 @@ Every output file MUST validate against `bom-1.7.schema.json` and `cryptography-
       "name": "<scanned-target-basename>"
     },
     "properties": [
-      { "name": "dirac:files-scanned", "value": "42" },
-      { "name": "dirac:files-errored", "value": "0" },
-      { "name": "dirac:redaction-policy", "value": "strict-no-secrets" }
+      { "name": "diraq:files-scanned", "value": "42" },
+      { "name": "diraq:files-errored", "value": "0" },
+      { "name": "diraq:redaction-policy", "value": "strict-no-secrets" }
     ]
   },
   "components": [],
@@ -481,12 +481,12 @@ Every output file MUST validate against `bom-1.7.schema.json` and `cryptography-
 - `cryptoProperties.assetType` maps directly to `"algorithm"`, `"certificate"`, `"protocol"`, or `"related-crypto-material"`.
 - In CycloneDX 1.7, `algorithmProperties.ellipticCurve` is emitted (never the deprecated `curve` field).
 - Source locations map to `component.evidence.occurrences[]` with `location`, `line`, `offset`, `symbol`, and `additionalContext`.
-- Scanner provenance and domain metadata map to `component.properties[]` under the `dirac:` namespace:
-  - `dirac:scanner` (e.g. `terraform-plan`)
-  - `dirac:confidence` (`high`, `medium`, `low`)
-  - `dirac:resource` (e.g. `aws_kms_key.app`)
-  - `dirac:tf.action` (e.g. `create`, `update`, `no-op` for plans)
-  - `dirac:scope` (e.g. `production`, `test`)
+- Scanner provenance and domain metadata map to `component.properties[]` under the `diraq:` namespace:
+  - `diraq:scanner` (e.g. `terraform-plan`)
+  - `diraq:confidence` (`high`, `medium`, `low`)
+  - `diraq:resource` (e.g. `aws_kms_key.app`)
+  - `diraq:tf.action` (e.g. `create`, `update`, `no-op` for plans)
+  - `diraq:scope` (e.g. `production`, `test`)
 - `AssetRelation` edges and cross-references (`signatureAlgorithmRef`, `subjectPublicKeyRef`, `cipherSuites[].algorithms`, `cryptoRefArray`, `relatedCryptoMaterialProperties.algorithmRef`) are rewritten from plugin-local IDs to canonical `bom-ref` values and mirrored in top-level `dependencies[]`.
 
 ### 6.3 Cryptography Registry (`internal/cbom/registry`)
@@ -538,7 +538,7 @@ An embedded, pure-Go registry aligns scanner outputs with CycloneDX 1.7 `cryptog
 
 All five scanners are written in pure Go (`CGO_ENABLED=0`) and ship as separate `go-plugin` binaries.
 
-### 8.1 Terraform / OpenTofu HCL (`dirac-scanner-terraform-hcl`)
+### 8.1 Terraform / OpenTofu HCL (`diraq-scanner-terraform-hcl`)
 
 - **Matches:** `*.tf`, `*.tf.json`, `*.tfvars`, `*.tfvars.json` (`extensions: [".tf", ".tfvars"]`, `filename_globs: ["*.tf", "*.tfvars", "*.tf.json", "*.tfvars.json"]`, `requires_content_match: false`).
 - **Parser:** `github.com/hashicorp/hcl/v2` (`hclsyntax` and `hcl/json`) — pure Go, preserves exact source ranges (line/column/byte offset).
@@ -558,10 +558,10 @@ All five scanners are written in pure Go (`CGO_ENABLED=0`) and ship as separate 
     - `google_kms_crypto_key` (`version_template.algorithm`, e.g. `GOOGLE_SYMMETRIC_ENCRYPTION`, `RSA_SIGN_PSS_4096_SHA512`, `EC_SIGN_P384_SHA384`), `google_compute_ssl_policy` (`min_tls_version`, `profile`, `custom_features`), `google_certificate_manager_certificate`.
   - **HashiCorp Vault provider:**
     - `vault_transit_secret_backend_key` (`type`: `aes256-gcm96`, `chacha20-poly1305`, `ed25519`, `ecdsa-p256`, `rsa-4096`, etc.), `vault_pki_secret_backend_role` / `vault_pki_secret_backend_root_cert`.
-  - **Inline PEM / SSH keys:** Detect literal `-----BEGIN CERTIFICATE-----` (parse X.509 metadata) and flag `-----BEGIN ... PRIVATE KEY-----` as `related-crypto-material` (`private-key`, `dirac:hardcoded-secret=true`) **without emitting key bytes**.
+  - **Inline PEM / SSH keys:** Detect literal `-----BEGIN CERTIFICATE-----` (parse X.509 metadata) and flag `-----BEGIN ... PRIVATE KEY-----` as `related-crypto-material` (`private-key`, `diraq:hardcoded-secret=true`) **without emitting key bytes**.
 - **Variable Resolution:** Resolve static `var.<name>` defaults and `local.<name>` expressions within the same module directory; mark unresolved dynamic expressions with `confidence: LOW` and `additional_context` noting the unresolved reference.
 
-### 8.2 Terraform / OpenTofu Plan JSON (`dirac-scanner-terraform-plan`)
+### 8.2 Terraform / OpenTofu Plan JSON (`diraq-scanner-terraform-plan`)
 
 - **Matches:** `*.json` with `requires_content_match: true`.
 - **Content Match Heuristic:** Valid JSON root object containing `"format_version"` AND (`"planned_values"` OR `"resource_changes"`) AND (`"terraform_version"` OR `"opentofu_version"`).
@@ -569,10 +569,10 @@ All five scanners are written in pure Go (`CGO_ENABLED=0`) and ship as separate 
 - **Extraction Strategy:**
   - Shares the cloud/TLS/Vault resource mapping tables with `terraformhcl` (in a shared internal helper package under `pkg/scanners/terraformcommon`).
   - Traverses `planned_values.root_module` recursively through `child_modules[]` to extract fully resolved attribute values (variables, `for_each`, `count`, and module outputs are already evaluated!).
-  - Correlates with `resource_changes[]` to attach `dirac:tf.action` (`create`, `update`, `delete`, `replace`, `no-op`), resource `address` (as `occurrence.symbol`), and handle `after_unknown` attributes cleanly.
+  - Correlates with `resource_changes[]` to attach `diraq:tf.action` (`create`, `update`, `delete`, `replace`, `no-op`), resource `address` (as `occurrence.symbol`), and handle `after_unknown` attributes cleanly.
   - Inspects `after_sensitive` / `before_sensitive` flags: **never** extracts or logs raw values of sensitive attributes; records only asset type/metadata when determinable from non-sensitive siblings (e.g. `algorithm` + `rsa_bits` on `tls_private_key` while ignoring `private_key_pem`).
 
-### 8.3 Terraform / OpenTofu State JSON (`dirac-scanner-terraform-state`)
+### 8.3 Terraform / OpenTofu State JSON (`diraq-scanner-terraform-state`)
 
 - **Matches:** `*.tfstate`, `*.tfstate.backup`, `*.json` with `requires_content_match: true`.
 - **Content Match Heuristic:** Either:
@@ -584,9 +584,9 @@ All five scanners are written in pure Go (`CGO_ENABLED=0`) and ship as separate 
   - Reuses `pkg/scanners/terraformcommon` resource mappers against `resources[].instances[].attributes` (v4) or `values.root_module` (`show -json`).
   - **Provisioned X.509 Certificates:** Decodes non-secret certificate PEM fields (e.g. `cert_pem`, `certificate_body`, `certificate_chain`) using stdlib `encoding/pem` and `crypto/x509` to extract exact `subjectName`, `issuerName`, `notValidBefore`, `notValidAfter`, `sha256_fingerprint`, signature algorithm, and embedded public key algorithm/size/curve.
   - **Provisioned SSH Public Keys:** Parses `public_key_openssh` / `public_key` with `golang.org/x/crypto/ssh` to extract exact key type (`ssh-rsa`, `ssh-ed25519`, `ecdsa-sha2-nistp256`), bit length/curve, and SHA-256 fingerprint.
-  - **Strict Private Material Exclusion:** Attributes named `*private_key*`, `*secret*`, `*password*`, `*passphrase*`, `*token*`, `*pkcs12*`, `*pfx*`, `key_material`, `vault_ciphertext`, or containing PEM private key headers are **never** copied into `CryptoAsset`, `Occurrence`, or `Diagnostic`. When a `tls_private_key` or similar resource is present in state, Dirac records the `related-crypto-material` (`type: "private-key"`, `state: "active"`, `format: "PEM"`, `size`, `algorithm_local_id`) using only non-secret attributes and key metadata.
+  - **Strict Private Material Exclusion:** Attributes named `*private_key*`, `*secret*`, `*password*`, `*passphrase*`, `*token*`, `*pkcs12*`, `*pfx*`, `key_material`, `vault_ciphertext`, or containing PEM private key headers are **never** copied into `CryptoAsset`, `Occurrence`, or `Diagnostic`. When a `tls_private_key` or similar resource is present in state, Diraq records the `related-crypto-material` (`type: "private-key"`, `state: "active"`, `format: "PEM"`, `size`, `algorithm_local_id`) using only non-secret attributes and key metadata.
 
-### 8.4 Ansible Playbooks and Modules (`dirac-scanner-ansible`)
+### 8.4 Ansible Playbooks and Modules (`diraq-scanner-ansible`)
 
 - **Matches:** `*.yml`, `*.yaml`, `*.py`, `ansible.cfg`, `vault*` (`requires_content_match: true` for `.yml`/`.yaml`/`.py`).
 - **Content Match Heuristics:**
@@ -599,13 +599,13 @@ All five scanners are written in pure Go (`CGO_ENABLED=0`) and ship as separate 
 - **Detection Targets:**
   - **`community.crypto` collection:** `openssl_privatekey`, `openssl_publickey`, `openssl_csr`, `x509_certificate`, `x509_crl`, `openssl_pkcs12`, `openssh_keypair`, `luks_device`, `acme_certificate`, `get_certificate` (extracts `type`, `size`, `curve`, `cipher`, `digest`, `provider`, `passphrase` presence—never passphrase value!).
   - **`ansible.builtin` & `ansible.posix`:** `user` (`ssh_key_type`, `ssh_key_bits`, password hash scheme e.g. `sha512`/`md5` via Jinja `password_hash('...')`), `uri`/`get_url` (`validate_certs`, `client_cert`, `ca_path`), `authorized_key` (SSH public key type/size).
-  - **Ansible Vault:** File-level `$ANSIBLE_VAULT;1.1;AES256` / `$ANSIBLE_VAULT;1.2;AES256` and inline `!vault` YAML tags -> `AES-256-CTR`, `HMAC-SHA256`, `PBKDF2-HMAC-SHA256` (per Ansible Vault 1.1/1.2 specification) + `related-crypto-material` (`dirac:ansible.vault_version`). Never emits ciphertext or vault passwords.
+  - **Ansible Vault:** File-level `$ANSIBLE_VAULT;1.1;AES256` / `$ANSIBLE_VAULT;1.2;AES256` and inline `!vault` YAML tags -> `AES-256-CTR`, `HMAC-SHA256`, `PBKDF2-HMAC-SHA256` (per Ansible Vault 1.1/1.2 specification) + `related-crypto-material` (`diraq:ansible.vault_version`). Never emits ciphertext or vault passwords.
   - **Cloud Ansible modules:** `amazon.aws.kms_key`, `amazon.aws.acm_certificate`, `azure.azcollection.azure_rm_keyvaultkey`, `google.cloud.gcp_kms_crypto_key`.
   - **Custom Python modules (`.py`):** Crypto parameter definitions in `DOCUMENTATION` plus usage of `cryptography.hazmat.primitives.*`, `hashlib.*`, `hmac.*`, `ssl.*` (`TLSVersion`, `set_ciphers`), `Crypto.*` / `Cryptodome.*`, `OpenSSL.*`, `paramiko.*`.
 
-### 8.5 Go Source Files (`dirac-scanner-go`)
+### 8.5 Go Source Files (`diraq-scanner-go`)
 
-- **Matches:** `*.go` (`requires_content_match: false`). Skips `*_test.go` unless `options["include_tests"] == "true"` (when included, tagged `dirac:scope=test`).
+- **Matches:** `*.go` (`requires_content_match: false`). Skips `*_test.go` unless `options["include_tests"] == "true"` (when included, tagged `diraq:scope=test`).
 - **Parser:** Go standard library `go/token`, `go/parser`, `go/ast`, `go/constant` (pure Go, fast, exact line/offset/symbol positions). Parses sibling package `.go` files passed in `ScanRequest.context_files` to build a package-local constant table.
 - **Detection Targets:**
   - **Go Standard Library `crypto/*`:**
@@ -625,13 +625,13 @@ All five scanners are written in pure Go (`CGO_ENABLED=0`) and ship as separate 
 
 ## 9. Future Language Evaluation Roadmap (Phase 2+)
 
-Because `dirac` isolates scanners behind `proto/dirac/scanner/v1/scanner.proto` over gRPC (`go-plugin`), future languages can be integrated via two architectural options without modifying the host:
+Because `diraq` isolates scanners behind `proto/diraq/scanner/v1/scanner.proto` over gRPC (`go-plugin`), future languages can be integrated via two architectural options without modifying the host:
 
 | Target Language | Recommended Strategy | Rationale & Trade-offs |
 | --- | --- | --- |
 | **Java** | Native out-of-process gRPC plugin (JavaParser / Eclipse JDT) OR pure-Go parser | Java crypto APIs (`javax.crypto.Cipher.getInstance(...)`, BouncyCastle, JCA providers, `SSLContext`) rely heavily on string-literal arguments, class hierarchies, and multi-file constants. A native JVM plugin using JavaParser/Soot gives highest accuracy while speaking the exact `go-plugin` gRPC handshake. |
 | **JavaScript / TypeScript** | Out-of-process gRPC plugin (TypeScript Compiler API / OXC / Babel) | Accurate analysis of Node `node:crypto`, WebCrypto `crypto.subtle`, `jose`, `jsonwebtoken`, `tls.createServer`, and TS type annotations benefits from native JS/TS AST tooling. |
-| **Python** | Out-of-process gRPC plugin using Python stdlib `ast` module | Zero external parsing dependencies; exact Python 3.x grammar fidelity for `cryptography`, `hashlib`, `ssl`, `hmac`, `pycryptodome`, `pynacl`, `paramiko`, `jwt`. Can also supersede or augment the pure-Go Python heuristic inside `dirac-scanner-ansible`. |
+| **Python** | Out-of-process gRPC plugin using Python stdlib `ast` module | Zero external parsing dependencies; exact Python 3.x grammar fidelity for `cryptography`, `hashlib`, `ssl`, `hmac`, `pycryptodome`, `pynacl`, `paramiko`, `jwt`. Can also supersede or augment the pure-Go Python heuristic inside `diraq-scanner-ansible`. |
 | **Other (C/C++, Rust, C#, Configs)** | Evaluate per-language pure-Go vs native gRPC plugin (or WASM-sandboxed tree-sitter without cgo) | Config formats (OpenSSL `.cnf`, Nginx/Apache/HAProxy TLS configs, Kubernetes manifests, PEM/JKS bundles) fit pure-Go plugins directly. |
 
 ### Evaluation Criteria for Phase 2 Scanners
@@ -644,7 +644,7 @@ Because `dirac` isolates scanners behind `proto/dirac/scanner/v1/scanner.proto` 
 
 ## 10. Threat Model
 
-This threat model applies STRIDE to Dirac's trust boundaries:
+This threat model applies STRIDE to Diraq's trust boundaries:
 - **Boundary B1 (Untrusted Input Files -> Host Engine):** Scanned repositories, Terraform plans/states, and Ansible files may be attacker-controlled, malformed, or contain live production secrets.
 - **Boundary B2 (Host Engine <-> Scanner Plugins):** Plugins are external executables invoked by the host and communicate over loopback gRPC.
 - **Boundary B3 (Host Engine -> CBOM Output & Logs):** CBOM files are frequently shared with compliance, security, and CI/CD pipelines that have lower privilege than Terraform state storage.
@@ -653,10 +653,10 @@ This threat model applies STRIDE to Dirac's trust boundaries:
 
 | ID | Category | Threat Description | Severity | Concrete Mitigations |
 | --- | --- | --- | --- | --- |
-| **T1** | Tampering / Elevation of Privilege | **Malicious or tampered plugin binary:** Attacker drops or replaces a `dirac-scanner-*` binary in a plugin directory to gain arbitrary code execution when `dirac` runs. | Critical | 1. Verify SHA-256 checksums via `go-plugin` `SecureConfig` against a checksum manifest before `exec`.<br>2. Release builds refuse unverified plugins by default (`--allow-unverified-plugins` required explicitly).<br>3. Reject world-writable plugin binaries or directories on Unix.<br>4. Explicit `--scanners` allowlist and `dirac plugin verify` command. |
+| **T1** | Tampering / Elevation of Privilege | **Malicious or tampered plugin binary:** Attacker drops or replaces a `diraq-scanner-*` binary in a plugin directory to gain arbitrary code execution when `diraq` runs. | Critical | 1. Verify SHA-256 checksums via `go-plugin` `SecureConfig` against a checksum manifest before `exec`.<br>2. Release builds refuse unverified plugins by default (`--allow-unverified-plugins` required explicitly).<br>3. Reject world-writable plugin binaries or directories on Unix.<br>4. Explicit `--scanners` allowlist and `diraq plugin verify` command. |
 | **T2** | Information Disclosure | **Private key / secret leakage into CBOM or logs:** Terraform `.tfstate`, plans, Ansible vars, or source files contain raw private keys (`BEGIN PRIVATE KEY`), passwords, or API tokens that leak into `additionalContext`, `properties`, or stderr logs. | Critical | 1. Protobuf schema has no field for raw key material.<br>2. Scanners discard sensitive attributes (`after_sensitive`, `*private_key*`, `*password*`) in memory before building responses.<br>3. Host runs mandatory defense-in-depth `internal/redaction` filter on every `CryptoAsset`, `Occurrence`, and `Diagnostic` (blocks PEM private key headers, OpenSSH private keys, base64 blobs > 128 chars in context, sensitive key-value patterns).<br>4. `additionalContext` capped at 256 characters; file contents are never logged via `slog`. |
 | **T3** | Denial of Service | **Adversarial / malformed input files:** Deeply nested JSON/YAML, billion-laughs YAML anchors, huge state files, catastrophic regex backtracking (ReDoS), or symlink loops exhaust CPU/RAM or hang scans. | High | 1. Enforce `--max-file-size` (default 16 MiB) before reading files.<br>2. Enforce parser nesting depth limits and alias expansion caps in YAML/JSON decoders.<br>3. Use Go `regexp` (RE2 linear-time engine) exclusively—no backtracking regex engines.<br>4. Enforce `--file-timeout` and `--timeout` via `context.Context`.<br>5. Detect symlink cycles and forbid escaping target root.<br>6. Isolate crashes per plugin process with `maxRestarts = 1`. |
-| **T4** | Information Disclosure / Elevation of Privilege | **Credential theft by plugins via inherited environment:** A compromised or buggy plugin reads host cloud credentials (`AWS_*`, `GOOGLE_*`, `AZURE_*`, `VAULT_TOKEN`, `TF_VAR_*`, `SSH_AUTH_SOCK`). | High | Sanitize `exec.Cmd.Env` when launching plugins: pass only an explicit minimal allowlist (`PATH`, `HOME`, `TMPDIR`, `LANG`, `TZ`, `DIRAC_PLUGIN`). Never inherit cloud, VCS, or Terraform secret env vars. |
+| **T4** | Information Disclosure / Elevation of Privilege | **Credential theft by plugins via inherited environment:** A compromised or buggy plugin reads host cloud credentials (`AWS_*`, `GOOGLE_*`, `AZURE_*`, `VAULT_TOKEN`, `TF_VAR_*`, `SSH_AUTH_SOCK`). | High | Sanitize `exec.Cmd.Env` when launching plugins: pass only an explicit minimal allowlist (`PATH`, `HOME`, `TMPDIR`, `LANG`, `TZ`, `DIRAQ_PLUGIN`). Never inherit cloud, VCS, or Terraform secret env vars. |
 | **T5** | Spoofing / Tampering | **Local IPC eavesdropping or hijacking:** Another local user connects to or intercepts the plugin gRPC port. | Medium | Enable `go-plugin` `AutoMTLS: true` (ephemeral per-session mutual TLS certificates) bound to loopback (`127.0.0.1`), plus magic cookie handshake verification. |
 | **T6** | Tampering | **Path traversal from plugin output & unsafe output writes:** A buggy/malicious plugin returns `../../etc/passwd` in `Occurrence.location`, or output overwrites a symlinked target file. | Medium | 1. Host validates that every `Occurrence.location` is clean, relative, contains no `..` escape, and matches the scanned file or its attached context files.<br>2. CBOM output writes atomically to a temp file in the destination directory (`0600` or safe umask) and renames into place. |
 | **T7** | Supply Chain | **Vulnerable third-party dependencies or committed secrets:** Vulnerabilities in Go dependencies or real test keys committed to `testdata/`. | Medium | 1. Standard library first, minimal vetted pure-Go dependencies (`CGO_ENABLED=0`).<br>2. Run `govulncheck ./...` and `gitleaks`/`trufflehog` before every commit.<br>3. Generate synthetic test certificates/keys programmatically in tests or mark non-production fixtures explicitly and verify with secret scanners. |
@@ -690,7 +690,7 @@ All third-party licences will be recorded in `NOTICE.md` and `licenses/`.
 Tests matching these criteria MUST be written before implementation code:
 
 1. **CBOM Schema Compliance:** Every CBOM generated across all fixtures validates with zero errors against CycloneDX `bom-1.7.schema.json` and `cryptography-defs.schema.json`.
-2. **Plugin Contract & Lifecycle:** End-to-end tests build all 5 plugin binaries into a temp dir, generate a SHA-256 checksum manifest, verify `plugin list`/`info`/`verify`, execute `dirac scan`, and verify graceful shutdown (zero leaked child processes).
+2. **Plugin Contract & Lifecycle:** End-to-end tests build all 5 plugin binaries into a temp dir, generate a SHA-256 checksum manifest, verify `plugin list`/`info`/`verify`, execute `diraq scan`, and verify graceful shutdown (zero leaked child processes).
 3. **Security Invariants:**
    - Tampered plugin binary fails with exit code `3` and is never executed.
    - Unverified plugin in release mode fails with exit code `3` without `--allow-unverified-plugins`.
@@ -699,7 +699,7 @@ Tests matching these criteria MUST be written before implementation code:
    - Plugin process environment contains zero `AWS_*` / `VAULT_TOKEN` / `TF_VAR_*` variables even when set in the host environment.
 4. **Scanner Accuracy (Golden Tests):**
    - `terraform-hcl`: detects `tls_private_key`, `tls_self_signed_cert`, `aws_kms_key`, `aws_lb_listener` TLS policy, `azurerm_key_vault_key`, `google_kms_crypto_key`, `vault_transit_secret_backend_key`, plus variable default resolution.
-   - `terraform-plan`: detects resolved values in `planned_values` and `resource_changes` (both Terraform and OpenTofu JSON plans), records `dirac:tf.action`, handles `after_unknown` and `after_sensitive`.
+   - `terraform-plan`: detects resolved values in `planned_values` and `resource_changes` (both Terraform and OpenTofu JSON plans), records `diraq:tf.action`, handles `after_unknown` and `after_sensitive`.
    - `terraform-state`: handles both State v4 and `show -json` formats; parses provisioned X.509 certs and SSH public keys; redacts private keys.
    - `ansible`: detects `community.crypto.*`, `ansible.builtin.user` SSH/password hashes, Ansible Vault 1.1/1.2 files and inline `!vault` tags, `ansible.cfg`, and custom Python modules (`DOCUMENTATION` + `cryptography`/`hashlib`/`ssl`).
    - `go`: detects stdlib `crypto/*` (including `crypto/mlkem`, `crypto/tls`, `crypto/rsa`, `crypto/aes`, `crypto/cipher`, `crypto/sha256`), `golang.org/x/crypto/*`, import aliases, and package-level constant resolution.
@@ -726,8 +726,8 @@ Prior to `v0.1.0` release, propose an unattended overnight lab campaign (~4–6 
 ## 13. Documentation & Release Deliverables
 
 1. **Single Release Manual (PDF):** Authored in Markdown under `docs/` covering installation, CLI operation, plugin authoring (gRPC contract & checksum manifests), architecture/threat model, and the Go library (`pkg/pluginapi`). Built to PDF and attached to every release, using landscape orientation for wide architecture diagrams and scanner-rule matrices.
-2. **Project Guidelines Update:** Update `AGENTS.md` to reflect `dirac` packages and build targets (replacing the inherited `aldvs` structure notes) once implementation begins.
-3. **Pre-commit & Release Checks:** `go test -race ./...`, coverage >= 80%, `govulncheck ./...`, `gitleaks`/`trufflehog` leak scan, static `CGO_ENABLED=0` build of `dirac` and all 5 `dirac-scanner-*` binaries plus `checksums.sha256`.
+2. **Project Guidelines Update:** Update `AGENTS.md` to reflect `diraq` packages and build targets (replacing the inherited `aldvs` structure notes) once implementation begins.
+3. **Pre-commit & Release Checks:** `go test -race ./...`, coverage >= 80%, `govulncheck ./...`, `gitleaks`/`trufflehog` leak scan, static `CGO_ENABLED=0` build of `diraq` and all 5 `diraq-scanner-*` binaries plus `checksums.sha256`.
 
 ---
 
@@ -735,7 +735,7 @@ Prior to `v0.1.0` release, propose an unattended overnight lab campaign (~4–6 
 
 | Milestone | Scope | Key Deliverables |
 | --- | --- | --- |
-| **M1 — Foundation** | Core architecture & plumbing | `go.mod`, `Makefile`, `scanner.proto` + `pkg/pluginapi`, `internal/pluginhost` (with SHA-256 + `AutoMTLS`), `internal/redaction`, `internal/cbom` (CycloneDX 1.7 + registry + schema validator), `internal/engine`, `cmd/dirac` (`version`, `plugin`, `scan`), `internal/cli/clitest` |
-| **M2 — Terraform Family** | IaC & state/plan scanners | `pkg/scanners/terraformcommon`, `dirac-scanner-terraform-hcl`, `dirac-scanner-terraform-plan`, `dirac-scanner-terraform-state`, golden + fuzz + secret-redaction tests |
-| **M3 — Ansible & Go** | Config management & Go AST scanners | `dirac-scanner-ansible` (playbooks, roles, vault, `ansible.cfg`, Python modules), `dirac-scanner-go` (`crypto/*`, `x/crypto/*`, constant folding), golden + fuzz tests |
+| **M1 — Foundation** | Core architecture & plumbing | `go.mod`, `Makefile`, `scanner.proto` + `pkg/pluginapi`, `internal/pluginhost` (with SHA-256 + `AutoMTLS`), `internal/redaction`, `internal/cbom` (CycloneDX 1.7 + registry + schema validator), `internal/engine`, `cmd/diraq` (`version`, `plugin`, `scan`), `internal/cli/clitest` |
+| **M2 — Terraform Family** | IaC & state/plan scanners | `pkg/scanners/terraformcommon`, `diraq-scanner-terraform-hcl`, `diraq-scanner-terraform-plan`, `diraq-scanner-terraform-state`, golden + fuzz + secret-redaction tests |
+| **M3 — Ansible & Go** | Config management & Go AST scanners | `diraq-scanner-ansible` (playbooks, roles, vault, `ansible.cfg`, Python modules), `diraq-scanner-go` (`crypto/*`, `x/crypto/*`, constant folding), golden + fuzz tests |
 | **M4 — Hardening & v0.1.0** | Verification, benchmarks & docs | E2E `go-plugin` integration suite, benchmarks, overnight chaos/soak plan, `docs/` Markdown-to-PDF manual, `NOTICE.md`, `govulncheck` + secret scan, `v0.1.0` release |

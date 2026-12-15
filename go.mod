@@ -1,4 +1,4 @@
-module github.com/dihedron/dirac
+module github.com/dihedron/diraq
 
 go 1.27.5
 

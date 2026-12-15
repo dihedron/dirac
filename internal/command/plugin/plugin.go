@@ -1,4 +1,4 @@
-// Package plugin implements the `dirac plugin <list|info|verify>` commands.
+// Package plugin implements the `diraq plugin <list|info|verify>` commands.
 package plugin
 
 import (
@@ -7,11 +7,11 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/dihedron/dirac/internal/command"
-	"github.com/dihedron/dirac/internal/pluginhost"
+	"github.com/dihedron/diraq/internal/command"
+	"github.com/dihedron/diraq/internal/pluginhost"
 )
 
-// Command groups plugin management subcommands (`dirac plugin <verb>`).
+// Command groups plugin management subcommands (`diraq plugin <verb>`).
 type Command struct {
 	List   ListCommand   `command:"list" description:"List discovered scanner plugins"`
 	Info   InfoCommand   `command:"info" description:"Show metadata and capabilities for a scanner plugin"`
@@ -25,16 +25,16 @@ func (c *Command) BindRuntime(rt *command.Runtime) {
 	c.Verify.RT = rt
 }
 
-// ListCommand implements `dirac plugin list`.
+// ListCommand implements `diraq plugin list`.
 type ListCommand struct {
-	PluginDirs   []string `long:"plugin-dir" description:"Directory containing dirac-scanner-* binaries (repeatable)"`
+	PluginDirs   []string `long:"plugin-dir" description:"Directory containing diraq-scanner-* binaries (repeatable)"`
 	ChecksumFile string   `long:"plugin-checksums" description:"Path to SHA-256 checksum manifest"`
 	JSON         bool     `long:"json" description:"Emit output in JSON format"`
 
 	RT *command.Runtime `no-flag:"true"`
 }
 
-// Execute runs `dirac plugin list`.
+// Execute runs `diraq plugin list`.
 func (c *ListCommand) Execute(_ []string) error {
 	plugins, err := pluginhost.Discover(pluginhost.DiscoverOptions{
 		PluginDirs:   c.PluginDirs,
@@ -60,9 +60,9 @@ func (c *ListCommand) Execute(_ []string) error {
 	return tw.Flush()
 }
 
-// InfoCommand implements `dirac plugin info <id>`.
+// InfoCommand implements `diraq plugin info <id>`.
 type InfoCommand struct {
-	PluginDirs             []string `long:"plugin-dir" description:"Directory containing dirac-scanner-* binaries (repeatable)"`
+	PluginDirs             []string `long:"plugin-dir" description:"Directory containing diraq-scanner-* binaries (repeatable)"`
 	ChecksumFile           string   `long:"plugin-checksums" description:"Path to SHA-256 checksum manifest"`
 	AllowUnverifiedPlugins bool     `long:"allow-unverified-plugins" description:"Permit launching an unverified plugin to query metadata"`
 	JSON                   bool     `long:"json" description:"Emit output in JSON format"`
@@ -87,7 +87,7 @@ type pluginInfoView struct {
 	Capabilities         []string                      `json:"capabilities,omitempty"`
 }
 
-// Execute runs `dirac plugin info <id>`.
+// Execute runs `diraq plugin info <id>`.
 func (c *InfoCommand) Execute(_ []string) error {
 	mgr, err := pluginhost.Start(c.RT.Ctx, pluginhost.StartOptions{
 		PluginDirs:             c.PluginDirs,
@@ -140,9 +140,9 @@ func (c *InfoCommand) Execute(_ []string) error {
 	return err
 }
 
-// VerifyCommand implements `dirac plugin verify [<id>]`.
+// VerifyCommand implements `diraq plugin verify [<id>]`.
 type VerifyCommand struct {
-	PluginDirs   []string `long:"plugin-dir" description:"Directory containing dirac-scanner-* binaries (repeatable)"`
+	PluginDirs   []string `long:"plugin-dir" description:"Directory containing diraq-scanner-* binaries (repeatable)"`
 	ChecksumFile string   `long:"plugin-checksums" description:"Path to SHA-256 checksum manifest"`
 	Args         struct {
 		ID string `positional-arg-name:"plugin-id"`
@@ -151,7 +151,7 @@ type VerifyCommand struct {
 	RT *command.Runtime `no-flag:"true"`
 }
 
-// Execute runs `dirac plugin verify [<id>]`.
+// Execute runs `diraq plugin verify [<id>]`.
 func (c *VerifyCommand) Execute(_ []string) error {
 	var allow []string
 	if c.Args.ID != "" {

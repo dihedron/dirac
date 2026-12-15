@@ -3,7 +3,7 @@ package terraformcommon
 import (
 	"testing"
 
-	"github.com/dihedron/dirac/internal/redaction"
+	"github.com/dihedron/diraq/internal/redaction"
 )
 
 func TestOneListOfSecretNames(t *testing.T) {

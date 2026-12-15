@@ -5,8 +5,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/dihedron/dirac/pkg/pluginapi"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/pluginapi"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
 )
 
 type mockScanner struct{}
@@ -14,7 +14,7 @@ type mockScanner struct{}
 func (m *mockScanner) Describe(_ context.Context, _ *scannerv1.DescribeRequest) (*scannerv1.DescribeResponse, error) {
 	return &scannerv1.DescribeResponse{
 		Id:                   "mock",
-		Name:                 "dirac-scanner-mock",
+		Name:                 "diraq-scanner-mock",
 		Version:              "0.1.0",
 		Description:          "Mock scanner for pluginhost tests",
 		Extensions:           []string{".mock"},
@@ -49,7 +49,7 @@ func (m *mockScanner) Scan(_ context.Context, req *scannerv1.ScanRequest) (*scan
 					Name:      "ENV_REPORT",
 					AssetType: scannerv1.AssetType_ASSET_TYPE_ALGORITHM,
 					Attributes: map[string]string{
-						"dirac:leaked": strings.Join(leaked, ","),
+						"diraq:leaked": strings.Join(leaked, ","),
 					},
 				},
 			},

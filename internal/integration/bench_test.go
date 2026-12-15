@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/dihedron/dirac/internal/pluginhost"
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
-	"github.com/dihedron/dirac/pkg/scanners/golang"
+	"github.com/dihedron/diraq/internal/pluginhost"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/golang"
 )
 
 var benchGoSrc = []byte(`package sample

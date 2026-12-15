@@ -9,8 +9,8 @@ import (
 	"math/big"
 	"strings"
 
-	"github.com/dihedron/dirac/pkg/pluginapi/scannerv1"
-	"github.com/dihedron/dirac/pkg/scanners/terraformcommon"
+	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/terraformcommon"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclparse"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
@@ -36,7 +36,7 @@ func New(version string) *Scanner {
 func (s *Scanner) Describe(_ context.Context, _ *scannerv1.DescribeRequest) (*scannerv1.DescribeResponse, error) {
 	return &scannerv1.DescribeResponse{
 		Id:                   "terraform-hcl",
-		Name:                 "dirac-scanner-terraform-hcl",
+		Name:                 "diraq-scanner-terraform-hcl",
 		Version:              s.version,
 		Description:          "Scans Terraform and OpenTofu HCL (.tf, .tf.json, .tfvars) files for cryptographic assets",
 		Extensions:           []string{".tf", ".tfvars"},

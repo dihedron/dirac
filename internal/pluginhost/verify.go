@@ -15,7 +15,7 @@ import (
 	"strings"
 )
 
-const binaryPrefix = "dirac-scanner-"
+const binaryPrefix = "diraq-scanner-"
 
 // ErrSecurityVerification is returned when a plugin fails checksum, permission,
 // or trust verification (mapped to CLI exit code 3).
@@ -73,7 +73,7 @@ func DefaultPluginDirs(explicit []string) []string {
 	for _, d := range explicit {
 		add(d)
 	}
-	if env := os.Getenv("DIRAC_PLUGIN_DIR"); env != "" {
+	if env := os.Getenv("DIRAQ_PLUGIN_DIR"); env != "" {
 		for _, d := range filepath.SplitList(env) {
 			add(d)
 		}
@@ -83,12 +83,12 @@ func DefaultPluginDirs(explicit []string) []string {
 		add(filepath.Join(exeDir, "plugins"))
 		add(exeDir)
 		// where the deb, rpm and apk packages put the plugins
-		add(filepath.Join(exeDir, "..", "lib", "dirac", "plugins"))
+		add(filepath.Join(exeDir, "..", "lib", "diraq", "plugins"))
 	}
 	if xdg := os.Getenv("XDG_DATA_HOME"); xdg != "" {
-		add(filepath.Join(xdg, "dirac", "plugins"))
+		add(filepath.Join(xdg, "diraq", "plugins"))
 	} else if home, err := os.UserHomeDir(); err == nil && home != "" {
-		add(filepath.Join(home, ".local", "share", "dirac", "plugins"))
+		add(filepath.Join(home, ".local", "share", "diraq", "plugins"))
 	}
 	return dirs
 }
