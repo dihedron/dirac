@@ -18,12 +18,12 @@ This single reference manual covers installation, command-line operation, system
 === System Requirements
 
 * **Supported platforms:** Linux, macOS, and Windows (`amd64` and `arm64`).
-* **Runtime dependencies:** None. Both `diraq` and all five `diraq-scanner-*` plugins are statically compiled Go binaries built with `CGO_ENABLED=0`.
+* **Runtime dependencies:** None. Both `diraq` and all six `diraq-scanner-*` plugins are statically compiled Go binaries built with `CGO_ENABLED=0`.
 * **Build-from-source requirements:** Go 1.27+, `make`, and `protoc` (only required if regenerating `proto/diraq/scanner/v1/scanner.proto`).
 
 === Installing from Release Archives or Packages
 
-Release archives (`tar.gz` on Linux/macOS, `zip` on Windows) and native packages (`.deb`, `.rpm`, `.apk`) ship the host binary alongside the five scanner plugins and their signed `checksums.sha256` manifest:
+Release archives (`tar.gz` on Linux/macOS, `zip` on Windows) and native packages (`.deb`, `.rpm`, `.apk`) ship the host binary alongside the six scanner plugins and their signed `checksums.sha256` manifest:
 
 * Host CLI binary: `diraq` (or `/usr/bin/diraq` in OS packages)
 * Scanner plugins directory: `plugins/` next to `diraq` (or `/usr/lib/diraq/plugins/` in OS packages)
@@ -40,7 +40,7 @@ make compile
 ./bin/diraq plugin verify --plugin-dir bin/plugins
 ----
 
-`make compile` runs `gofmt`, `go vet`, `golangci-lint`, builds `bin/diraq` and all five `bin/plugins/diraq-scanner-*` binaries with `CGO_ENABLED=0`, sets `0755` permissions, and writes `bin/plugins/checksums.sha256`.
+`make compile` runs `gofmt`, `go vet`, `golangci-lint`, builds `bin/diraq` and all six `bin/plugins/diraq-scanner-*` binaries with `CGO_ENABLED=0`, sets `0755` permissions, and writes `bin/plugins/checksums.sha256`.
 
 === Plugin Discovery Order
 
@@ -114,7 +114,7 @@ diraq scan --plugin-dir ./bin/plugins --scanners terraform-hcl,go --deterministi
 | `--scanners`
 | `DIRAQ_SCANNERS`
 | *(all)*
-| Comma-separated allowlist of scanner IDs (`terraform-hcl,terraform-plan,terraform-state,ansible,go`). An ID that matches no discovered plugin is an error (exit `2`).
+| Comma-separated allowlist of scanner IDs (`terraform-hcl,terraform-plan,terraform-state,ansible,go,go-modules`). An ID that matches no discovered plugin is an error (exit `2`).
 
 | `--exclude`
 |
@@ -160,6 +160,21 @@ diraq scan --plugin-dir ./bin/plugins --scanners terraform-hcl,go --deterministi
 |
 | `false`
 | Exit non-zero if any file fails to parse or scan.
+
+| `--scan-dependencies`
+| `DIRAQ_SCAN_DEPENDENCIES`
+| `false`
+| Also scan the source of the Go packages that the scanned modules import, transitively, from `vendor/` or the local module cache. Needs the `go` tool. Findings carry `diraq:scope=dependency`, `diraq:module`, `diraq:module-version` and `diraq:level=source`, and their locations start with `@deps/<module>@<version>/`. A module or package that cannot be read is reported as a `DEP_*` diagnostic and counted in `DEP_SUMMARY`; `--fail-on-error` makes it an error.
+
+| `--download-dependencies`
+| `DIRAQ_DOWNLOAD_DEPENDENCIES`
+| `false`
+| Implies `--scan-dependencies`, and lets `go mod download` fetch the modules missing from the module cache. Needs network access. `go.mod` and `go.sum` are never written, and a module whose hash is not in `go.sum` or does not verify is not scanned.
+
+| `--dependency-budget`
+|
+| `256MiB`
+| Maximum total size of dependency source read per scan; the scan of dependencies stops with a `DEP_BUDGET_EXCEEDED` diagnostic when it is reached.
 
 | `--compact`
 |
@@ -219,6 +234,7 @@ Diraq separates file traversal, trust verification, scrubbing, and CBOM assembly
         +---> diraq-scanner-terraform-state (State v4 + show-json + X.509/SSH parse)
         +---> diraq-scanner-ansible         (yaml.v3 + Vault + INI + Python lexical)
         +---> diraq-scanner-go              (go/ast + sibling package constant folding)
+        +---> diraq-scanner-go-modules      (go.mod inventory of crypto modules)
         |
         v
 [Defense-in-Depth Redaction (internal/redaction)] -- Strips private keys, blobs, secrets
@@ -246,7 +262,7 @@ The data model is:
 
 [%landscape]
 <<<
-=== Initial Five Scanners Rule Matrix
+=== Scanners Rule Matrix
 
 [cols="2,2,2,4,2",options="header"]
 |===
@@ -281,7 +297,21 @@ The data model is:
 | `go/token`, `go/parser`, `go/ast`, `go/constant`
 | Stdlib `crypto/*` (`aes`, `cipher` GCM/CBC/CTR/CFB/OFB, `des`/`3des`, `rc4`, `rsa`, `ecdsa`, `ed25519`, `ecdh`, `mlkem`, `sha*`, `md5`, `hmac`, `hkdf`, `pbkdf2`, `tls.Config`, `x509`); `x/crypto/*` (`chacha20poly1305`, `argon2`, `bcrypt`, `scrypt`, `blake2*`, `ssh`); `circl`, `golang-jwt/jwt`, `filippo.io/age`.
 | Tracks import aliases and calls through dot imports; folds package-level `const` across sibling `.go` files (2 MiB budget); dynamic sizes tagged `confidence=medium`.
+
+| `go-modules`
+| `go.mod`
+| `golang.org/x/mod/modfile`
+| Required modules that provide cryptography (`golang.org/x/crypto`, `circl`, `golang-jwt/jwt`, `filippo.io/age`, `go-jose`, `ProtonMail/go-crypto`, `lestrrat-go/jwx`), direct and indirect, from a built-in table (`pkg/scanners/gomodules/table.go`).
+| `confidence=low`: the module is required, its use is not confirmed. Every asset carries `diraq:scope=dependency`, `diraq:module`, `diraq:module-version`, `diraq:direct` and `diraq:level=inventory`. A `go` line below 1.17 adds an `INFO` diagnostic, since `go.mod` then lists direct requirements only.
 |===
+
+==== Scanning Go dependencies
+
+`diraq scan --scan-dependencies` goes beyond the inventory. For every `go.mod` found, the host runs `go list -deps` in the module directory, drops the standard library and the main module, and sends the `.go` files (never `_test.go`) of every other imported package, transitively, to the `go` scanner. Packages of a module that the code does not import are not scanned. The source comes from `vendor/` when the module has one, otherwise from the module cache; `--download-dependencies` fetches what the cache lacks. Without it the `go` tool runs with `GOPROXY=off`, so nothing is downloaded.
+
+Locations of dependency findings are virtual (`@deps/<module>@<version>/<package>/<file>.go`), never a path of the machine. A finding in the application and the same one in a dependency are one component with both occurrences; the `@deps/` location tells them apart.
+
+The `go` tool runs with a closed environment: only `PATH`, `HOME`, the temporary directory, the Go cache and module cache variables and the proxy variables pass through, and `GOTOOLCHAIN=local`, `GOWORK=off`, `CGO_ENABLED=0`, `GOVCS=*:off` and `GOFLAGS=-mod=readonly` (or `-mod=vendor`) are forced. It builds nothing and runs no module code.
 
 [%landscape]
 <<<
@@ -332,6 +362,69 @@ The data model is:
 | Vulnerable Go dependencies or secrets committed in fixtures.
 | Medium
 | Standard-library-first pure-Go (`CGO_ENABLED=0`) dependencies; `govulncheck`, `gitleaks`, and `trufflehog` pre-commit/CI gates; synthetic test keys generated dynamically in memory.
+|===
+
+==== Threat model of dependency scanning (boundary B4)
+
+The boundary B4 sits between the host and the `go` tool, the module proxy and the module cache. Its inputs are untrusted: the `go.mod` being scanned and every module downloaded.
+
+[cols="1,2,3,1,4",options="header"]
+|===
+| ID | STRIDE Category | Threat | Severity | Implemented Mitigations
+
+| **G1**
+| Elevation of Privilege
+| A `go` or `toolchain` directive makes the `go` tool download and run another toolchain.
+| Critical
+| `GOTOOLCHAIN=local`; the module that needs a newer toolchain is reported (`DEP_RESOLVE_FAILED`) and skipped.
+
+| **G2**
+| Elevation of Privilege
+| The `go` tool or a fetch runs code from the scanned tree (VCS hooks, `go.work`, `GOFLAGS`, cgo).
+| Critical
+| `go list` and `go mod download` build nothing; `CGO_ENABLED=0`, `GOWORK=off`, fixed `GOFLAGS`, `-buildvcs=false`, `GOVCS=*:off` (module proxy only).
+
+| **G3**
+| Spoofing / Tampering
+| A downloaded or cached module differs from what the author pinned.
+| High
+| `-mod=readonly`; `go.sum` must hold the hash and `GOSUMDB` stays at its default; a module that fails verification is never scanned; diraq sets neither `GONOSUMDB` nor `GOINSECURE`.
+
+| **G4**
+| Information Disclosure
+| Credentials leak through the environment to a host chosen by the `go.mod`.
+| High
+| Closed environment (allowlist); with `GOVCS=*:off` only the configured proxy is contacted; `GOPROXY=off` unless `--download-dependencies`.
+
+| **G5**
+| Information Disclosure
+| A `replace` directive points outside the scan root and its files enter the CBOM.
+| High
+| Package directories are accepted only inside the module cache or the scan roots (symlinks resolved), others are skipped (`DEP_OUTSIDE_ROOTS`); virtual paths never contain the real location.
+
+| **G6**
+| Denial of Service
+| Huge or very many modules, slow proxy, deep import graphs.
+| High
+| `--dependency-budget`, `--max-file-size`, a cap of 20000 packages per module graph, `--timeout` (the `go` process is killed with the context).
+
+| **G7**
+| Tampering
+| Secrets left in dependency source (test keys) reach the CBOM.
+| Medium
+| `internal/redaction` applies to dependency findings; test files are never read.
+
+| **G8**
+| Repudiation
+| A clean report is read as "dependencies are clean" while some could not be read.
+| Medium
+| Every skipped module, package or file is a `DEP_*` diagnostic; `DEP_SUMMARY` gives the counts; `--fail-on-error` fails on them.
+
+| **G9**
+| Tampering
+| A scan modifies the user's tree.
+| Medium
+| `-mod=readonly`: `go.mod` and `go.sum` are never written; the only write is the module cache, by `go mod download`, with the verification of `go build`.
 |===
 
 [%portrait]

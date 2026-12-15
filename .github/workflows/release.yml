@@ -38,8 +38,16 @@ jobs:
           version: v2.14
           install-only: true
 
-      - name: Install aldvs (sets the Manual)
-        run: go install github.com/dihedron/aldvs/cmd/aldvs@v0.14.1
+      # sets the Manual; make manual (a GoReleaser hook) finds it already built
+      - name: Set the Manual with aldvs
+        uses: dihedron/aldvs@42b13787d78be55e57181ac96d6f3b2942e5ce9a # v0.17.0
+        with:
+          version: v0.17.0
+          files: docs/manual.adoc
+          output-dir: build/pdf
+
+      - name: Name the Manual
+        run: mv build/pdf/manual.pdf build/pdf/diraq-manual.pdf
 
       - name: Install Syft
         uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4

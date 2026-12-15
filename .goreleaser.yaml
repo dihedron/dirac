@@ -103,6 +103,17 @@ builds:
     mod_timestamp: "{{ .CommitTimestamp }}"
     hooks: *manifest
 
+  - id: go-modules
+    main: ./cmd/diraq-scanner-go-modules
+    binary: diraq-scanner-go-modules
+    goos: *goos
+    goarch: *goarch
+    goamd64: [v1]
+    flags: [-trimpath]
+    ldflags: *ldflags
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    hooks: *manifest
+
 archives:
   - id: diraq
     ids: [diraq]

@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/dihedron/diraq/internal/cbom"
+	"github.com/dihedron/diraq/internal/godeps"
 	"github.com/dihedron/diraq/internal/pluginhost"
 	"github.com/dihedron/diraq/internal/redaction"
 	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
@@ -60,8 +61,19 @@ type Config struct {
 	DiraqVersion   string
 	Deterministic  bool
 	Pretty         bool
-	Logger         *slog.Logger
+	// ScanDependencies also scans the source of the Go packages the scanned
+	// modules import, transitively, from vendor/ or the local module cache.
+	ScanDependencies bool
+	// DownloadDependencies lets the go tool fetch missing modules; it implies
+	// ScanDependencies.
+	DownloadDependencies bool
+	// DependencyBudget caps the dependency source read, in bytes (0: 256 MiB).
+	DependencyBudget int64
+	Logger           *slog.Logger
 }
+
+// defaultDependencyBudget is the dependency source read when none is set.
+const defaultDependencyBudget = 256 << 20
 
 // Result summarizes a completed scan run.
 type Result struct {
@@ -88,6 +100,12 @@ func New(cfg Config) *Engine {
 		if cfg.Concurrency < 1 {
 			cfg.Concurrency = 1
 		}
+	}
+	if cfg.DownloadDependencies {
+		cfg.ScanDependencies = true
+	}
+	if cfg.DependencyBudget <= 0 {
+		cfg.DependencyBudget = defaultDependencyBudget
 	}
 	if cfg.FileTimeout <= 0 {
 		cfg.FileTimeout = 30 * time.Second
@@ -143,6 +161,38 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 		errored[f.absPath] = struct{}{}
 		if firstErr == nil {
 			firstErr = err
+		}
+	}
+	// the source of the dependencies of the Go modules found, by virtual path
+	var (
+		deps      map[string]godeps.File
+		depDiags  []*scannerv1.Diagnostic
+		depSkips  int
+		depJobs   []scanJob
+		depModule = map[string]struct{}{}
+	)
+	if e.cfg.ScanDependencies {
+		var depFiles []discoveredFile
+		deps, depFiles, depDiags, depSkips, err = e.resolveDependencies(ctx, files)
+		if err != nil {
+			return nil, err
+		}
+		for _, df := range depFiles {
+			dir := path.Dir(df.relPath)
+			dirIndex[dir] = append(dirIndex[dir], df)
+			depModule[deps[df.relPath].Module+"@"+deps[df.relPath].Version] = struct{}{}
+		}
+		if gs := scannerByID(e.cfg.Scanners, "go"); gs != nil {
+			for _, df := range depFiles {
+				depJobs = append(depJobs, scanJob{file: df, scanner: gs})
+			}
+		} else if len(depFiles) > 0 {
+			depDiags = append(depDiags, &scannerv1.Diagnostic{
+				Severity: scannerv1.Severity_SEVERITY_WARNING,
+				Code:     "DEP_NO_GO_SCANNER",
+				Message:  "the go scanner is not enabled: the source of dependencies is not scanned",
+			})
+			depSkips++
 		}
 	}
 	for _, f := range files {
@@ -215,6 +265,8 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 		}
 	}
 
+	jobs = append(jobs, depJobs...)
+
 	// Execute scan jobs concurrently with a bounded worker pool. Each outcome
 	// goes to its job's slot, so the merge order does not depend on which
 	// plugin call finishes first.
@@ -227,7 +279,7 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 		go func() {
 			defer wg.Done()
 			for i := range jobCh {
-				outcomes[i] = e.executeJob(ctx, jobs[i], dirIndex)
+				outcomes[i] = e.executeJob(ctx, jobs[i], dirIndex, deps)
 			}
 		}()
 	}
@@ -250,13 +302,18 @@ feed:
 	}
 
 	scanned := make(map[string]struct{})
+	nDepScanned := 0
 	var (
 		results  []cbom.ScannerResult
 		allDiags []*scannerv1.Diagnostic
 	)
 	for i, out := range outcomes {
 		f := jobs[i].file
-		scanned[f.absPath] = struct{}{}
+		if _, isDep := deps[f.relPath]; isDep {
+			nDepScanned++
+		} else {
+			scanned[f.absPath] = struct{}{}
+		}
 		if out.err != nil {
 			fail(f, out.err)
 			continue
@@ -273,8 +330,22 @@ feed:
 		allDiags = append(allDiags, out.diagnostics...)
 	}
 
-	if e.cfg.FailOnError && len(errored) > 0 {
-		return nil, fmt.Errorf("scan failed on %d file(s): %w", len(errored), firstErr)
+	if e.cfg.ScanDependencies {
+		for _, d := range depDiags {
+			e.cfg.Logger.Warn(d.GetMessage(), "code", d.GetCode(), "path", d.GetLocation())
+		}
+		allDiags = append(allDiags, depDiags...)
+		allDiags = append(allDiags, &scannerv1.Diagnostic{
+			Severity: scannerv1.Severity_SEVERITY_INFO,
+			Code:     "DEP_SUMMARY",
+			Message:  fmt.Sprintf("dependencies: %d file(s) of %d module(s) scanned, %d module(s) or package(s) skipped", nDepScanned, len(depModule), depSkips),
+		})
+		if e.cfg.FailOnError && depSkips > 0 && firstErr == nil {
+			firstErr = fmt.Errorf("%d dependency module(s) or package(s) could not be scanned", depSkips)
+		}
+	}
+	if e.cfg.FailOnError && (len(errored) > 0 || depSkips > 0) {
+		return nil, fmt.Errorf("scan failed on %d file(s) and %d dependency item(s): %w", len(errored), depSkips, firstErr)
 	}
 
 	builder := cbom.NewBuilder(cbom.Options{
@@ -302,7 +373,7 @@ feed:
 	}, nil
 }
 
-func (e *Engine) executeJob(ctx context.Context, job scanJob, dirIndex map[string][]discoveredFile) scanOutcome {
+func (e *Engine) executeJob(ctx context.Context, job scanJob, dirIndex map[string][]discoveredFile, deps map[string]godeps.File) scanOutcome {
 	content, err := os.ReadFile(job.file.absPath)
 	if err != nil {
 		e.cfg.Logger.Error("read target file", "path", job.file.relPath, "error", err)
@@ -336,6 +407,9 @@ func (e *Engine) executeJob(ctx context.Context, job scanJob, dirIndex map[strin
 
 	// Defense-in-depth scrubbing (Threat T2) and path validation (Threat T6).
 	redaction.ScrubResponse(resp)
+	if dep, ok := deps[job.file.relPath]; ok {
+		tagDependency(resp, dep)
+	}
 	extraDiags := sanitizeLocations(resp, allowedPaths, job.scanner.ID())
 
 	meta := job.scanner.Metadata()
@@ -498,4 +572,93 @@ func sanitizeLocations(resp *scannerv1.ScanResponse, allowed map[string]struct{}
 		asset.Occurrences = clean
 	}
 	return diags
+}
+
+func scannerByID(scanners []ScannerClient, id string) ScannerClient {
+	for _, sc := range scanners {
+		if sc.ID() == id {
+			return sc
+		}
+	}
+	return nil
+}
+
+// tagDependency marks what was found in a dependency, so that it is never
+// taken for a finding in the code that was scanned.
+func tagDependency(resp *scannerv1.ScanResponse, dep godeps.File) {
+	for _, a := range resp.GetAssets() {
+		if a == nil {
+			continue
+		}
+		if a.Attributes == nil {
+			a.Attributes = map[string]string{}
+		}
+		a.Attributes["diraq:scope"] = "dependency"
+		a.Attributes["diraq:module"] = dep.Module
+		a.Attributes["diraq:level"] = "source"
+		if dep.Version != "" {
+			a.Attributes["diraq:module-version"] = dep.Version
+		}
+	}
+}
+
+// resolveDependencies finds the dependency source of every go.mod among the
+// files and returns it as files with virtual paths, apart from what the walk
+// already found (vendor/).
+func (e *Engine) resolveDependencies(ctx context.Context, files []discoveredFile) (map[string]godeps.File, []discoveredFile, []*scannerv1.Diagnostic, int, error) {
+	var (
+		mods  []discoveredFile
+		roots []string
+		known = map[string]struct{}{}
+		seen  = map[string]struct{}{}
+	)
+	for _, f := range files {
+		known[f.absPath] = struct{}{}
+		if _, ok := seen[f.root]; !ok && f.root != "" {
+			seen[f.root] = struct{}{}
+			roots = append(roots, f.root)
+		}
+		if path.Base(f.relPath) == "go.mod" {
+			mods = append(mods, f)
+		}
+	}
+	if len(mods) == 0 {
+		return nil, nil, nil, 0, nil
+	}
+	r, err := godeps.NewResolver(ctx, godeps.Options{
+		Download:    e.cfg.DownloadDependencies,
+		Roots:       roots,
+		Environ:     os.Environ(),
+		MaxFileSize: e.cfg.MaxFileSize,
+		Budget:      e.cfg.DependencyBudget,
+		Logger:      e.cfg.Logger,
+	})
+	if err != nil {
+		return nil, nil, nil, 0, err
+	}
+	var (
+		deps  = map[string]godeps.File{}
+		out   []discoveredFile
+		diags []*scannerv1.Diagnostic
+		skips int
+	)
+	for _, m := range mods {
+		res, err := r.Resolve(ctx, filepath.Dir(m.absPath), m.relPath)
+		if err != nil {
+			return nil, nil, nil, 0, fmt.Errorf("resolve dependencies of %s: %w", m.relPath, err)
+		}
+		diags = append(diags, res.Diagnostics...)
+		skips += res.Skipped
+		for _, f := range res.Files {
+			if _, dup := known[f.Abs]; dup {
+				continue
+			}
+			if _, dup := deps[f.Rel]; dup {
+				continue
+			}
+			deps[f.Rel] = f
+			out = append(out, discoveredFile{absPath: f.Abs, relPath: f.Rel, size: f.Size})
+		}
+	}
+	return deps, out, diags, skips, nil
 }

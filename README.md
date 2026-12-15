@@ -9,6 +9,10 @@
 
 A cryptographic asset scanner: it reads Terraform/OpenTofu HCL, plans, and state, Ansible playbooks and modules, and Go source files with out-of-process scanner plugins and writes a CycloneDX 1.7 Cryptography Bill of Materials (CBOM).
 
+## Go dependencies
+
+`diraq scan` lists the cryptographic modules a `go.mod` requires (the `go-modules` scanner). With `--scan-dependencies` it also scans the source of the Go packages the code imports, transitively, from `vendor/` or the module cache; `--download-dependencies` fetches the modules the cache lacks. Findings in dependencies carry `diraq:scope=dependency` and the module and version. See the Manual and `.specs/diraq-go-dependencies.md`.
+
 ## Build
 
 ```bash
