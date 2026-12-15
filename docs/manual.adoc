@@ -7,6 +7,7 @@ v0.1.0, 2026-12-14
 :sectnums:
 :icons: font
 :source-highlighter: rouge
+:title-logo-image: image:themes/diraq/images/logo.png[]
 
 [preface]
 == About This Manual
@@ -511,4 +512,5 @@ Measured on `linux/amd64` (AMD Ryzen 7 8745HS):
 === Fuzzing and Overnight Lab Testing
 
 * Six Go fuzz targets (`FuzzRedactionFilter`, `FuzzTerraformHCLScan`, `FuzzTerraformPlanScan`, `FuzzTerraformStateScan`, `FuzzAnsibleScan`, `FuzzGoScan`) are executed via `make fuzz`.
+* `BenchmarkResolve500Packages` (`internal/godeps`) resolves the graph of an application that imports 500 packages from the module cache; it takes about 50 ms on a developer laptop.
 * Pre-release soak and chaos testing (100k+ file multi-repo corpus, random plugin `SIGKILL` chaos, 30-minute per-target fuzzing) is documented in `.specs/diraq-lab-plan.md` for unattended overnight execution.

@@ -1,0 +1,8 @@
+name: diraq
+version: 1.0.0
+description: "The Diraq manual: the default theme with the logo on the cover and in the running head."
+extends: default
+pdf:
+  header:
+    recto: { right: "image:logo.png[height=14pt]" }
+    verso: { left: "image:logo.png[height=14pt]" }

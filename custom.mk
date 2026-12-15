@@ -92,9 +92,16 @@ bench: ## run the benchmarks
 .PHONY: manual
 manual: build/pdf/diraq-manual.pdf ## set the single release Manual into build/pdf/diraq-manual.pdf with aldvs (sources: docs/manual.adoc; the release workflow builds it with the aldvs GitHub Action first)
 
-build/pdf/diraq-manual.pdf: docs/manual.adoc
+# the theme of the Manual: the default one with the logo on the cover and in the running head;
+# a pack is a zip with theme.yaml at its root (the release workflow makes the same one)
+build/themes/diraq-1.0.0.zip: docs/themes/diraq/theme.yaml docs/themes/diraq/images/logo.png
+	@mkdir -p build/themes
+	@rm -f build/themes/diraq-1.0.0.zip
+	@cd docs/themes/diraq && zip -qr ../../../build/themes/diraq-1.0.0.zip .
+
+build/pdf/diraq-manual.pdf: docs/manual.adoc build/themes/diraq-1.0.0.zip
 	@mkdir -p build/pdf
-	aldvs document compile -f pdf -o build/pdf/diraq-manual.pdf docs/manual.adoc
+	aldvs document compile -f pdf --theme diraq --theme-dir build/themes -o build/pdf/diraq-manual.pdf docs/manual.adoc
 
 .PHONY: clean
 clean: ## remove build output and coverage files

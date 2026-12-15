@@ -17,6 +17,7 @@ import (
 	"github.com/dihedron/diraq/internal/engine"
 	"github.com/dihedron/diraq/internal/godeps/godepstest"
 	"github.com/dihedron/diraq/pkg/pluginapi/scannerv1"
+	"github.com/dihedron/diraq/pkg/scanners/golang"
 )
 
 type fakeScanner struct {
@@ -538,5 +539,44 @@ func TestDependenciesNeedTheGoScanner(t *testing.T) {
 	}
 	if !seen {
 		t.Fatalf("no DEP_NO_GO_SCANNER: %v", res.Diagnostics)
+	}
+}
+
+// realGo runs the real Go scanner in the engine.
+type realGo struct {
+	*golang.Scanner
+	meta *scannerv1.DescribeResponse
+}
+
+func (r realGo) ID() string                            { return r.meta.GetId() }
+func (r realGo) Metadata() *scannerv1.DescribeResponse { return r.meta }
+
+func TestDependencyPrivateKeyNeverReachesTheCBOM(t *testing.T) {
+	const sentinel = "SENTINELKEYBODYdGhpcyBpcyBub3QgYSByZWFsIGtleQ"
+	key := "-----BEGIN RSA PRIVATE KEY-----\n" + sentinel + "\n-----END RSA PRIVATE KEY-----\n"
+	f := godepstest.NewWith(t, map[string]string{
+		"key.go": "package b\n\nimport \"crypto/rsa\"\n\nvar _ = rsa.GenerateKey\n\nconst testKey = `" + key + "`\n",
+	})
+	depEnv(t, f)
+	sc := golang.New("1.0.0")
+	meta, err := sc.Describe(context.Background(), &scannerv1.DescribeRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := engine.New(engine.Config{
+		Scanners:         []engine.ScannerClient{realGo{sc, meta}},
+		ScanDependencies: true, Logger: discardLogger(), Deterministic: true,
+	}).Run(context.Background(), []string{f.App})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(res.CBOM)
+	if !strings.Contains(out, "example.com/b") {
+		t.Fatalf("the dependency was not scanned:\n%s", out)
+	}
+	for _, bad := range []string{sentinel, "BEGIN RSA PRIVATE KEY"} {
+		if strings.Contains(out, bad) {
+			t.Fatalf("%q reached the CBOM", bad)
+		}
 	}
 }

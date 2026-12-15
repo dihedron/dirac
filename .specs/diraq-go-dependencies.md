@@ -1,6 +1,6 @@
 # Diraq — Go Dependency Scanning Specification
 
-Status: approved and implemented (go-modules plugin, `internal/godeps`, `--scan-dependencies`, `--download-dependencies`, `--dependency-budget`). Extends sections 4.3, 7, 8.5 and 10 of [diraq-spec.md](diraq-spec.md).
+Status: approved and implemented, with the test of a private key in a dependency (criterion 9), `BenchmarkResolve500Packages`, and the lab stage 5 of `diraq-lab-plan.md` (go-modules plugin, go-modules plugin, `internal/godeps`, `--scan-dependencies`, `--download-dependencies`, `--dependency-budget`). Extends sections 4.3, 7, 8.5 and 10 of [diraq-spec.md](diraq-spec.md).
 
 ## Context
 

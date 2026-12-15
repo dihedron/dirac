@@ -38,6 +38,12 @@ jobs:
           version: v2.14
           install-only: true
 
+      # the theme of the Manual: a pack is a zip with theme.yaml at its root (make manual makes the same one)
+      - name: Pack the theme of the Manual
+        run: |
+          mkdir -p build/themes
+          (cd docs/themes/diraq && zip -qr ../../../build/themes/diraq-1.0.0.zip .)
+
       # sets the Manual; make manual (a GoReleaser hook) finds it already built
       - name: Set the Manual with aldvs
         uses: dihedron/aldvs@42b13787d78be55e57181ac96d6f3b2942e5ce9a # v0.17.0
@@ -45,6 +51,8 @@ jobs:
           version: v0.17.0
           files: docs/manual.adoc
           output-dir: build/pdf
+          theme: diraq
+          theme-dir: build/themes
 
       - name: Name the Manual
         run: mv build/pdf/manual.pdf build/pdf/diraq-manual.pdf

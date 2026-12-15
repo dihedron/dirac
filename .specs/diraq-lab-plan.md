@@ -2,7 +2,7 @@
 
 - **Specification:** `.specs/diraq-spec.md`
 - **Status:** Proposed (scheduled for unattended overnight execution — **never run during working hours**)
-- **Estimated Total Duration:** ~5 hours (unattended)
+- **Estimated Total Duration:** ~7 hours (unattended)
 - **Target Host:** Dedicated Linux lab host/VM (`>= 8 vCPU`, `16 GiB RAM`, `40 GiB` free disk)
 
 ---
@@ -40,7 +40,8 @@ Clone pinned shallow snapshots into `/var/tmp/diraq-lab/corpus/`:
 | **Stage 1 — Baseline Corpus Scan** | ~30 min | Run `diraq scan --plugin-dir bin/plugins --deterministic --concurrency 8` twice across the full corpus | Exit code `0`, both CBOMs byte-for-byte identical, valid against `bom-1.7.schema.json`, peak RSS `< 2 GiB`, zero sentinels in CBOM/logs |
 | **Stage 2 — Chaos Monkey Soak** | ~90 min | Loop `diraq scan` while a sidecar chaos script randomly sends `SIGKILL` to one `diraq-scanner-*` PID every 20–45 s and verifies restart (`maxRestarts=1`) and graceful failure (`--fail-on-error` vs best-effort) | Zero host panics, zero zombie/orphan `diraq-scanner-*` processes after each run, valid CBOM emitted on best-effort runs |
 | **Stage 3 — Extended Fuzzing** | ~180 min | Run `make fuzz FUZZTIME=30m` sequentially across all 6 fuzz targets (`FuzzRedactionFilter`, `FuzzTerraformHCLScan`, `FuzzTerraformPlanScan`, `FuzzTerraformStateScan`, `FuzzAnsibleScan`, `FuzzGoScan`) | Zero crashes, zero panics, zero leaked private-key headers in `FuzzRedactionFilter` |
-| **Stage 4 — Benchmark Regression** | ~15 min | Run `go test -run '^$' -bench=. -benchmem -count=5 ./...` | Compare against M4 baseline (`Builder50k < 150 ms`, gRPC IPC overhead `< 120 µs/file`) |
+| **Stage 5 — Go Dependencies (`--scan-dependencies`, `--download-dependencies`)** | ~120 min | Scan 10 pinned public Go projects (e.g. `kubernetes/kubernetes`, `hashicorp/terraform`, `caddyserver/caddy`, `prometheus/prometheus`, `golang/go/src/cmd`, Diraq itself) with `--scan-dependencies` from a warm and from a cold module cache, and with `--download-dependencies` from a cold cache against the public proxy; then repeat from a cold cache with chaos: network cut during the download (`iptables` drop for 60 s), truncated files in the module cache, a `go.sum` line edited to a wrong hash, a throttled proxy (`tc` 50 kbit/s), `--dependency-budget 64MiB` and `--timeout 60s` | Exit code `0` except for the injected faults, which give a diagnostic and never a crash; every dependency finding carries `diraq:scope=dependency`; warm and cold runs give identical CBOMs for the same modules; `go.mod`/`go.sum` of each project unchanged (`git status`); no `go`, `go-build` or `git` process left over (`pgrep`); no path of the module cache in any CBOM (sentinel grep); peak RSS bounded |
+| **Stage 4 — Benchmark Regression** | ~15 min | Run `go test -run '^$' -bench=. -benchmem -count=5 ./...` | Compare against M4 baseline (`Builder50k < 150 ms`, gRPC IPC overhead `< 120 µs/file`; `BenchmarkResolve500Packages` about 50 ms) |
 
 ---
 

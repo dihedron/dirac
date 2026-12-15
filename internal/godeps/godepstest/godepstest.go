@@ -4,6 +4,7 @@
 package godepstest
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,7 +20,7 @@ type Fixture struct {
 	Proxy, Cache, App string
 }
 
-func WriteFiles(t *testing.T, dir string, files map[string]string) {
+func WriteFiles(t testing.TB, dir string, files map[string]string) {
 	t.Helper()
 	for name, content := range files {
 		p := filepath.Join(dir, filepath.FromSlash(name))
@@ -32,7 +33,7 @@ func WriteFiles(t *testing.T, dir string, files map[string]string) {
 	}
 }
 
-func publish(t *testing.T, proxy, path, ver string, files map[string]string) {
+func publish(t testing.TB, proxy, path, ver string, files map[string]string) {
 	t.Helper()
 	src := t.TempDir()
 	WriteFiles(t, src, files)
@@ -55,7 +56,7 @@ func publish(t *testing.T, proxy, path, ver string, files map[string]string) {
 	})
 }
 
-func (f Fixture) Go(t *testing.T, dir string, args ...string) {
+func (f Fixture) Go(t testing.TB, dir string, args ...string) {
 	t.Helper()
 	cmd := exec.Command("go", args...)
 	cmd.Dir = dir
@@ -65,18 +66,25 @@ func (f Fixture) Go(t *testing.T, dir string, args ...string) {
 	}
 }
 
-func New(t *testing.T) Fixture {
+func New(t testing.TB) Fixture { return NewWith(t, nil) }
+
+// NewWith is New with more files in example.com/b (name to content).
+func NewWith(t testing.TB, extraB map[string]string) Fixture {
 	t.Helper()
 	f := Fixture{Proxy: t.TempDir(), Cache: t.TempDir(), App: t.TempDir()}
 	// the module cache is read-only: open it up before TempDir removes it
 	t.Cleanup(func() { _ = exec.Command("chmod", "-R", "u+w", f.Cache).Run() })
-	publish(t, f.Proxy, "example.com/b", "v1.0.0", map[string]string{
+	bFiles := map[string]string{
 		"go.mod":        "module example.com/b\n\ngo 1.22\n",
 		"b.go":          "package b\n\nimport \"crypto/md5\"\n\nfunc Sum(p []byte) [16]byte { return md5.Sum(p) }\n",
 		"b_test.go":     "package b\n",
 		"unused/u.go":   "package unused\n\nimport \"crypto/sha1\"\n\nvar _ = sha1.New\n",
 		"ignored/x.txt": "x",
-	})
+	}
+	for k, v := range extraB {
+		bFiles[k] = v
+	}
+	publish(t, f.Proxy, "example.com/b", "v1.0.0", bFiles)
 	publish(t, f.Proxy, "example.com/a", "v1.0.0", map[string]string{
 		"go.mod": "module example.com/a\n\ngo 1.22\n\nrequire example.com/b v1.0.0\n",
 		"a.go":   "package a\n\nimport \"example.com/b\"\n\nfunc Sum(p []byte) [16]byte { return b.Sum(p) }\n",
@@ -102,4 +110,27 @@ func (f Fixture) Env(proxy bool) []string {
 		env = append(env, "GOPROXY=file://"+f.Proxy)
 	}
 	return env
+}
+
+// NewBig is a fixture whose app imports every one of the n packages of
+// example.com/big, for benchmarks.
+func NewBig(t testing.TB, n int) Fixture {
+	t.Helper()
+	f := Fixture{Proxy: t.TempDir(), Cache: t.TempDir(), App: t.TempDir()}
+	t.Cleanup(func() { _ = exec.Command("chmod", "-R", "u+w", f.Cache).Run() })
+	files := map[string]string{"go.mod": "module example.com/big\n\ngo 1.22\n"}
+	var imports, uses string
+	for i := 0; i < n; i++ {
+		name := fmt.Sprintf("p%04d", i)
+		files[name+"/"+name+".go"] = "package " + name + "\n\nimport \"crypto/sha256\"\n\nfunc Sum(p []byte) [32]byte { return sha256.Sum256(p) }\n"
+		imports += fmt.Sprintf("\t\"example.com/big/%s\"\n", name)
+		uses += fmt.Sprintf("\t_ = %s.Sum(nil)\n", name)
+	}
+	publish(t, f.Proxy, "example.com/big", "v1.0.0", files)
+	WriteFiles(t, f.App, map[string]string{
+		"go.mod":  "module example.com/app\n\ngo 1.22\n\nrequire example.com/big v1.0.0\n",
+		"main.go": "package main\n\nimport (\n" + imports + ")\n\nfunc main() {\n" + uses + "}\n",
+	})
+	f.Go(t, f.App, "mod", "tidy")
+	return f
 }
