@@ -93,8 +93,8 @@ builds:
     hooks: *manifest
 
   - id: go
-    main: ./cmd/diraq-scanner-go
-    binary: diraq-scanner-go
+    main: ./cmd/diraq-scanner-go-sources
+    binary: diraq-scanner-go-sources
     goos: *goos
     goarch: *goarch
     goamd64: [v1]

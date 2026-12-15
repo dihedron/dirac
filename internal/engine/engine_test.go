@@ -135,8 +135,8 @@ func TestWalkFilteringRoutingAndContextAttachment(t *testing.T) {
 	}
 	goScanner := &fakeScanner{
 		meta: &scannerv1.DescribeResponse{
-			Id:         "go",
-			Name:       "diraq-scanner-go",
+			Id:         "go-sources",
+			Name:       "diraq-scanner-go-sources",
 			Version:    "0.1.0",
 			Extensions: []string{".go"},
 		},
@@ -397,9 +397,9 @@ func TestOversizedSingleFileTargetLogsWarning(t *testing.T) {
 	}
 }
 
-// goFake is a "go" scanner that reports one asset per file scanned.
+// goFake is a "go-sources" scanner that reports one asset per file scanned.
 func goFake() *fakeScanner {
-	return &fakeScanner{meta: &scannerv1.DescribeResponse{Id: "go", Name: "diraq-scanner-go", Version: "1.0.0", Extensions: []string{".go"}}}
+	return &fakeScanner{meta: &scannerv1.DescribeResponse{Id: "go-sources", Name: "diraq-scanner-go-sources", Version: "1.0.0", Extensions: []string{".go"}}}
 }
 
 func depEnv(t *testing.T, f godepstest.Fixture) {

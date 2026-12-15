@@ -53,7 +53,7 @@ diraq/
 │   ├── diraq-scanner-terraform-plan/   # External go-plugin binary: Terraform Plan JSON
 │   ├── diraq-scanner-terraform-state/  # External go-plugin binary: Terraform State JSON
 │   ├── diraq-scanner-ansible/          # External go-plugin binary: Ansible playbooks & modules
-│   └── diraq-scanner-go/               # External go-plugin binary: Go source code
+│   └── diraq-scanner-go-sources/               # External go-plugin binary: Go source code
 ├── proto/
 │   └── diraq/scanner/v1/
 │       └── scanner.proto               # Versioned gRPC/Protobuf plugin contract
@@ -101,7 +101,7 @@ flowchart LR
     Host <-->|gRPC + AutoMTLS| P2["diraq-scanner-terraform-plan"]
     Host <-->|gRPC + AutoMTLS| P3["diraq-scanner-terraform-state"]
     Host <-->|gRPC + AutoMTLS| P4["diraq-scanner-ansible"]
-    Host <-->|gRPC + AutoMTLS| P5["diraq-scanner-go"]
+    Host <-->|gRPC + AutoMTLS| P5["diraq-scanner-go-sources"]
     Engine --> Redact["Redaction Layer (internal/redaction)"]
     Redact --> Builder["CBOM 1.7 Builder & Registry (internal/cbom)"]
     Builder --> Out["CycloneDX 1.7 JSON"]
@@ -154,7 +154,7 @@ diraq scan [flags] <target>...
 | `--plugin-dir` | `DIRAQ_PLUGIN_DIR` | see §5.2 | Repeatable directory containing `diraq-scanner-*` binaries |
 | `--plugin-checksums` | `DIRAQ_PLUGIN_CHECKSUMS` | *(auto-detect)* | Path to SHA-256 checksum manifest (`sha256sum` format) |
 | `--allow-unverified-plugins` | | `false` | Permit running plugins without checksum verification (dev/explicit opt-in; logged as warning) |
-| `--scanners` | `DIRAQ_SCANNERS` | *(all discovered)* | Comma-separated allowlist of scanner IDs (e.g. `terraform-hcl,go`) |
+| `--scanners` | `DIRAQ_SCANNERS` | *(all discovered)* | Comma-separated allowlist of scanner IDs (e.g. `terraform-hcl,go-sources`) |
 | `--exclude` | | *(none)* | Repeatable glob patterns to skip (e.g. `**/testdata/**`, `vendor/**`) |
 | `--no-gitignore` | | `false` | Do not honor `.gitignore` rules during directory walk |
 | `--include-tests` | | `false` | Include language test files (e.g. `*_test.go`) in scan |
@@ -529,7 +529,7 @@ An embedded, pure-Go registry aligns scanner outputs with CycloneDX 1.7 `cryptog
    - `.yml` / `.yaml`: Ansible playbook/tasks/vars/vault vs Kubernetes/GitHub Actions/generic YAML.
    - `.py`: Ansible custom module vs ordinary Python scripts.
 3. **Optional Sibling Context:**
-   - For `go` scanner: attach sibling `.go` files in the same directory that contain `const` (up to a bounded budget of 2 MiB) so package-level `const` declarations resolve across files in a package.
+   - For `go-sources` scanner: attach sibling `.go` files in the same directory that contain `const` (up to a bounded budget of 2 MiB) so package-level `const` declarations resolve across files in a package.
    - For `terraform-hcl` scanner: attach `variables.tf` / `locals.tf` / `*.auto.tfvars` / `*.auto.tfvars.json` in the same module directory (bounded to 1 MiB) to resolve static variable defaults.
 
 ---
@@ -603,7 +603,7 @@ All five scanners are written in pure Go (`CGO_ENABLED=0`) and ship as separate 
   - **Cloud Ansible modules:** `amazon.aws.kms_key`, `amazon.aws.acm_certificate`, `azure.azcollection.azure_rm_keyvaultkey`, `google.cloud.gcp_kms_crypto_key`.
   - **Custom Python modules (`.py`):** Crypto parameter definitions in `DOCUMENTATION` plus usage of `cryptography.hazmat.primitives.*`, `hashlib.*`, `hmac.*`, `ssl.*` (`TLSVersion`, `set_ciphers`), `Crypto.*` / `Cryptodome.*`, `OpenSSL.*`, `paramiko.*`.
 
-### 8.5 Go Source Files (`diraq-scanner-go`)
+### 8.5 Go Source Files (`diraq-scanner-go-sources`)
 
 > **Go dependencies:** scanning the dependencies of Go code (a `go-modules` inventory scanner and host-side expansion of imported packages, `--scan-dependencies`, `--download-dependencies`) is specified in [diraq-go-dependencies.md](diraq-go-dependencies.md), with its own threat model (boundary B4, threats G1 to G9).
 
@@ -704,7 +704,7 @@ Tests matching these criteria MUST be written before implementation code:
    - `terraform-plan`: detects resolved values in `planned_values` and `resource_changes` (both Terraform and OpenTofu JSON plans), records `diraq:tf.action`, handles `after_unknown` and `after_sensitive`.
    - `terraform-state`: handles both State v4 and `show -json` formats; parses provisioned X.509 certs and SSH public keys; redacts private keys.
    - `ansible`: detects `community.crypto.*`, `ansible.builtin.user` SSH/password hashes, Ansible Vault 1.1/1.2 files and inline `!vault` tags, `ansible.cfg`, and custom Python modules (`DOCUMENTATION` + `cryptography`/`hashlib`/`ssl`).
-   - `go`: detects stdlib `crypto/*` (including `crypto/mlkem`, `crypto/tls`, `crypto/rsa`, `crypto/aes`, `crypto/cipher`, `crypto/sha256`), `golang.org/x/crypto/*`, import aliases, and package-level constant resolution.
+   - `go-sources`: detects stdlib `crypto/*` (including `crypto/mlkem`, `crypto/tls`, `crypto/rsa`, `crypto/aes`, `crypto/cipher`, `crypto/sha256`), `golang.org/x/crypto/*`, import aliases, and package-level constant resolution.
 5. **Determinism:** Two consecutive scans with `--deterministic` produce byte-identical JSON.
 6. **Coverage:** Statement coverage >= 80% on every package added or modified.
 
@@ -739,5 +739,5 @@ Prior to `v0.1.0` release, propose an unattended overnight lab campaign (~4–6 
 | --- | --- | --- |
 | **M1 — Foundation** | Core architecture & plumbing | `go.mod`, `Makefile`, `scanner.proto` + `pkg/pluginapi`, `internal/pluginhost` (with SHA-256 + `AutoMTLS`), `internal/redaction`, `internal/cbom` (CycloneDX 1.7 + registry + schema validator), `internal/engine`, `cmd/diraq` (`version`, `plugin`, `scan`), `internal/cli/clitest` |
 | **M2 — Terraform Family** | IaC & state/plan scanners | `pkg/scanners/terraformcommon`, `diraq-scanner-terraform-hcl`, `diraq-scanner-terraform-plan`, `diraq-scanner-terraform-state`, golden + fuzz + secret-redaction tests |
-| **M3 — Ansible & Go** | Config management & Go AST scanners | `diraq-scanner-ansible` (playbooks, roles, vault, `ansible.cfg`, Python modules), `diraq-scanner-go` (`crypto/*`, `x/crypto/*`, constant folding), golden + fuzz tests |
+| **M3 — Ansible & Go** | Config management & Go AST scanners | `diraq-scanner-ansible` (playbooks, roles, vault, `ansible.cfg`, Python modules), `diraq-scanner-go-sources` (`crypto/*`, `x/crypto/*`, constant folding), golden + fuzz tests |
 | **M4 — Hardening & v0.1.0** | Verification, benchmarks & docs | E2E `go-plugin` integration suite, benchmarks, overnight chaos/soak plan, `docs/` Markdown-to-PDF manual, `NOTICE.md`, `govulncheck` + secret scan, `v0.1.0` release |

@@ -182,7 +182,7 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 			dirIndex[dir] = append(dirIndex[dir], df)
 			depModule[deps[df.relPath].Module+"@"+deps[df.relPath].Version] = struct{}{}
 		}
-		if gs := scannerByID(e.cfg.Scanners, "go"); gs != nil {
+		if gs := scannerByID(e.cfg.Scanners, "go-sources"); gs != nil {
 			for _, df := range depFiles {
 				depJobs = append(depJobs, scanJob{file: df, scanner: gs})
 			}
@@ -190,7 +190,7 @@ func (e *Engine) Run(ctx context.Context, targets []string) (*Result, error) {
 			depDiags = append(depDiags, &scannerv1.Diagnostic{
 				Severity: scannerv1.Severity_SEVERITY_WARNING,
 				Code:     "DEP_NO_GO_SCANNER",
-				Message:  "the go scanner is not enabled: the source of dependencies is not scanned",
+				Message:  "the go-sources scanner is not enabled: the source of dependencies is not scanned",
 			})
 			depSkips++
 		}
@@ -485,7 +485,7 @@ func (e *Engine) buildContextFiles(target discoveredFile, scannerID string, dirI
 	var budget int64
 	var want func(rel string) bool
 	switch scannerID {
-	case "go":
+	case "go-sources":
 		budget = goContextBudgetBytes
 		want = func(rel string) bool {
 			return strings.HasSuffix(rel, ".go") && !strings.HasSuffix(rel, "_test.go")
@@ -510,7 +510,7 @@ func (e *Engine) buildContextFiles(target discoveredFile, scannerID string, dirI
 		}
 		// the Go scanner takes only constants from its siblings: sending the
 		// others made a folder of n files cost n² reads and parses
-		if _, skip := e.noConst.Load(sib.absPath); skip && scannerID == "go" {
+		if _, skip := e.noConst.Load(sib.absPath); skip && scannerID == "go-sources" {
 			continue
 		}
 		if used+sib.size > budget {
@@ -520,7 +520,7 @@ func (e *Engine) buildContextFiles(target discoveredFile, scannerID string, dirI
 		if err != nil {
 			continue
 		}
-		if scannerID == "go" && !bytes.Contains(data, []byte("const")) {
+		if scannerID == "go-sources" && !bytes.Contains(data, []byte("const")) {
 			e.noConst.Store(sib.absPath, true)
 			continue
 		}

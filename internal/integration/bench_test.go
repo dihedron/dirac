@@ -42,14 +42,14 @@ func BenchmarkGoScannerOverGRPCPlugin(b *testing.B) {
 	ctx := context.Background()
 	mgr, err := pluginhost.Start(ctx, pluginhost.StartOptions{
 		PluginDirs: []string{builtPluginDir},
-		Allowlist:  []string{"go"},
+		Allowlist:  []string{"go-sources"},
 	})
 	if err != nil {
 		b.Fatal(err)
 	}
 	defer mgr.Close()
 
-	p, ok := mgr.Get("go")
+	p, ok := mgr.Get("go-sources")
 	if !ok {
 		b.Fatal("go plugin missing")
 	}

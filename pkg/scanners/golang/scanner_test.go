@@ -16,7 +16,7 @@ func TestDescribeHealthAndMatch(t *testing.T) {
 	ctx := context.Background()
 
 	desc, err := sc.Describe(ctx, &scannerv1.DescribeRequest{})
-	if err != nil || desc.GetId() != "go" {
+	if err != nil || desc.GetId() != "go-sources" {
 		t.Fatalf("Describe() = (%v, %v)", desc, err)
 	}
 	h, err := sc.Health(ctx, &scannerv1.HealthRequest{})
@@ -200,7 +200,7 @@ func encryptAll(key []byte, dynBits int) {
 
 	// Validate CycloneDX 1.7 JSON Schema.
 	b := cbom.NewBuilder(cbom.Options{TargetName: "go-test", DiraqVersion: "0.1.0", Deterministic: true})
-	b.AddResult(cbom.ScannerResult{ScannerID: "go", ScannerName: "diraq-scanner-go", ScannerVersion: "0.1.0", Response: resp})
+	b.AddResult(cbom.ScannerResult{ScannerID: "go-sources", ScannerName: "diraq-scanner-go-sources", ScannerVersion: "0.1.0", Response: resp})
 	raw, err := b.EncodeJSON()
 	if err != nil {
 		t.Fatalf("EncodeJSON: %v", err)

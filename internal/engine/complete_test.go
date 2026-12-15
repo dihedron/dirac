@@ -210,7 +210,7 @@ func TestGoContextHoldsOnlyFilesWithConstants(t *testing.T) {
 	writeFile(t, root, "b.go", []byte("package p\nfunc b() {}\n"))
 	writeFile(t, root, "c.go", []byte("package p\nconst bits = 2048\n"))
 	sc := goScanner()
-	sc.meta.Id = "go"
+	sc.meta.Id = "go-sources"
 	if _, err := engine.New(engine.Config{Scanners: []engine.ScannerClient{sc}, Logger: discardLogger()}).Run(context.Background(), []string{root}); err != nil {
 		t.Fatal(err)
 	}
@@ -230,7 +230,7 @@ func BenchmarkGoFolder(b *testing.B) {
 		}
 	}
 	sc := goScanner()
-	sc.meta.Id = "go"
+	sc.meta.Id = "go-sources"
 	for b.Loop() {
 		if _, err := engine.New(engine.Config{Scanners: []engine.ScannerClient{sc}, Logger: discardLogger()}).Run(context.Background(), []string{root}); err != nil {
 			b.Fatal(err)

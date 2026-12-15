@@ -12,8 +12,8 @@ func benchmarkBuilder(b *testing.B, count int) {
 	results := make([]cbom.ScannerResult, 0, count)
 	for i := 0; i < count; i++ {
 		results = append(results, cbom.ScannerResult{
-			ScannerID:      "go",
-			ScannerName:    "diraq-scanner-go",
+			ScannerID:      "go-sources",
+			ScannerName:    "diraq-scanner-go-sources",
 			ScannerVersion: "0.1.0",
 			Response: &scannerv1.ScanResponse{
 				Assets: []*scannerv1.CryptoAsset{

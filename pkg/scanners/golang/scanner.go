@@ -33,8 +33,8 @@ func New(version string) *Scanner {
 // Describe returns static scanner metadata.
 func (s *Scanner) Describe(_ context.Context, _ *scannerv1.DescribeRequest) (*scannerv1.DescribeResponse, error) {
 	return &scannerv1.DescribeResponse{
-		Id:                   "go",
-		Name:                 "diraq-scanner-go",
+		Id:                   "go-sources",
+		Name:                 "diraq-scanner-go-sources",
 		Version:              s.version,
 		Description:          "Scans Go source files using go/ast with package constant folding for cryptographic assets",
 		Extensions:           []string{".go"},

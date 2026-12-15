@@ -4,7 +4,7 @@ Status: approved and implemented, with the test of a private key in a dependency
 
 ## Context
 
-`diraq-scanner-go` parses the `.go` files it is given and nothing else. It does not read `go.mod`, does not follow imports and never looks at dependency source, so cryptography used inside a dependency is invisible unless its source sits in the scanned tree (for example `vendor/`). Choices made with the user: dependency source comes from the local module cache and may be downloaded on demand; findings come in two levels (an inventory from `go.mod`, and a source scan of the packages actually imported, transitively); the design is a new `go-modules` plugin plus host-side expansion, with no change to the plugin contract.
+`diraq-scanner-go-sources` parses the `.go` files it is given and nothing else. It does not read `go.mod`, does not follow imports and never looks at dependency source, so cryptography used inside a dependency is invisible unless its source sits in the scanned tree (for example `vendor/`). Choices made with the user: dependency source comes from the local module cache and may be downloaded on demand; findings come in two levels (an inventory from `go.mod`, and a source scan of the packages actually imported, transitively); the design is a new `go-modules` plugin plus host-side expansion, with no change to the plugin contract.
 
 ## 1. Goals and non-goals
 
