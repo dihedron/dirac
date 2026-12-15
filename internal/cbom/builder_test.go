@@ -137,8 +137,8 @@ func sampleFindings() []cbom.ScannerResult {
 		},
 		// Duplicate AES-256-GCM from a second scanner to verify deduplication & occurrence merging.
 		{
-			ScannerID:      "go",
-			ScannerName:    "diraq-scanner-go",
+			ScannerID:      "go-sources",
+			ScannerName:    "diraq-scanner-go-sources",
 			ScannerVersion: "0.1.0",
 			Response: &scannerv1.ScanResponse{
 				Assets: []*scannerv1.CryptoAsset{
@@ -336,8 +336,8 @@ func TestDeduplicationExecutionEnvironmentAliasNamesAndOrderIndependence(t *test
 	}
 
 	swRes := cbom.ScannerResult{
-		ScannerID:      "go",
-		ScannerName:    "diraq-scanner-go",
+		ScannerID:      "go-sources",
+		ScannerName:    "diraq-scanner-go-sources",
 		ScannerVersion: "0.1.0",
 		Response: &scannerv1.ScanResponse{
 			Assets: []*scannerv1.CryptoAsset{

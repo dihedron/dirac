@@ -34,7 +34,7 @@ var allScanners = []string{
 	"terraform-plan",
 	"terraform-state",
 	"ansible",
-	"go",
+	"go-sources",
 }
 
 func TestMain(m *testing.M) {
@@ -348,7 +348,7 @@ func initCrypto() {
 		"diraq-scanner-terraform-plan",
 		"diraq-scanner-terraform-state",
 		"diraq-scanner-ansible",
-		"diraq-scanner-go",
+		"diraq-scanner-go-sources",
 		"RSA-4096",
 		"AES-256-GCM",
 		"TLS 1.3",
@@ -374,7 +374,7 @@ func TestE2ETamperedPluginRejectedWithExitCode3(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		ext = ".exe"
 	}
-	binName := "diraq-scanner-go" + ext
+	binName := "diraq-scanner-go-sources" + ext
 	src, err := os.ReadFile(filepath.Join(builtPluginDir, binName))
 	if err != nil {
 		t.Fatal(err)

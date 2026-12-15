@@ -85,7 +85,7 @@ Scans one or more files or directories and emits a CycloneDX 1.7 JSON CBOM.
 [source,bash]
 ----
 diraq scan --plugin-dir ./bin/plugins --output cbom.cdx.json ./my-repo
-diraq scan --plugin-dir ./bin/plugins --scanners terraform-hcl,go --deterministic -o - ./my-repo
+diraq scan --plugin-dir ./bin/plugins --scanners terraform-hcl,go-sources --deterministic -o - ./my-repo
 ----
 
 [cols="2,2,1,4",options="header"]
@@ -115,7 +115,7 @@ diraq scan --plugin-dir ./bin/plugins --scanners terraform-hcl,go --deterministi
 | `--scanners`
 | `DIRAQ_SCANNERS`
 | *(all)*
-| Comma-separated allowlist of scanner IDs (`terraform-hcl,terraform-plan,terraform-state,ansible,go,go-modules`). An ID that matches no discovered plugin is an error (exit `2`).
+| Comma-separated allowlist of scanner IDs (`terraform-hcl,terraform-plan,terraform-state,ansible,go-sources,go-modules`). An ID that matches no discovered plugin is an error (exit `2`).
 
 | `--exclude`
 |
@@ -234,7 +234,7 @@ Diraq separates file traversal, trust verification, scrubbing, and CBOM assembly
         +---> diraq-scanner-terraform-plan  (encoding/json + depth guard)
         +---> diraq-scanner-terraform-state (State v4 + show-json + X.509/SSH parse)
         +---> diraq-scanner-ansible         (yaml.v3 + Vault + INI + Python lexical)
-        +---> diraq-scanner-go              (go/ast + sibling package constant folding)
+        +---> diraq-scanner-go-sources              (go/ast + sibling package constant folding)
         +---> diraq-scanner-go-modules      (go.mod inventory of crypto modules)
         |
         v
@@ -293,7 +293,7 @@ The data model is:
 | `community.crypto.*` (keys, CSRs, X.509, PKCS#12, OpenSSH, LUKS); `ansible.builtin.user` SSH & Jinja `password_hash`; `uri`/`get_url` TLS; cloud collections; Ansible Vault 1.1/1.2 & `!vault` (`AES-256-CTR`, `HMAC-SHA256`, `PBKDF2-HMAC-SHA256`); `ansible.cfg`; Python `cryptography`/`hashlib`/`ssl`/`paramiko`.
 | Rejects K8s/GHA YAML & plain Python via `Match()`; caps YAML aliases at 128 (T3); never copies passphrases or Vault ciphertext.
 
-| `go`
+| `go-sources`
 | `*.go` (`*_test.go` opt-in via `--include-tests`)
 | `go/token`, `go/parser`, `go/ast`, `go/constant`
 | Stdlib `crypto/*` (`aes`, `cipher` GCM/CBC/CTR/CFB/OFB, `des`/`3des`, `rc4`, `rsa`, `ecdsa`, `ed25519`, `ecdh`, `mlkem`, `sha*`, `md5`, `hmac`, `hkdf`, `pbkdf2`, `tls.Config`, `x509`); `x/crypto/*` (`chacha20poly1305`, `argon2`, `bcrypt`, `scrypt`, `blake2*`, `ssh`); `circl`, `golang-jwt/jwt`, `filippo.io/age`.

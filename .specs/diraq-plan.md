@@ -159,7 +159,7 @@
   - `FuzzAnsibleScan`.
 - [x] **Implement:** `gopkg.in/yaml.v3` node walker, INI parser, pure-Go Python lexical/structural scanner + `cmd/diraq-scanner-ansible/main.go`.
 
-### 3.2 Go Source Scanner (`pkg/scanners/golang`, `cmd/diraq-scanner-go`)
+### 3.2 Go Source Scanner (`pkg/scanners/golang`, `cmd/diraq-scanner-go-sources`)
 
 - [x] **Tests first (`pkg/scanners/golang/*_test.go`, `testdata/golang/`):**
   - Golden tests for stdlib `crypto/*`: `aes`, `cipher` (`NewGCM`, `NewCBC*`, `NewCTR`, `NewCFB*`, `NewOFB`), `des` (DES/3DES), `rc4`, `rsa`, `ecdsa`, `ed25519`, `ecdh`, `elliptic`, `dsa`, `md5`, `sha1`, `sha256`, `sha512`, `sha3`, `hmac`, `hkdf`, `pbkdf2`, `mlkem` (`ML-KEM-768`, `ML-KEM-1024`), `tls.Config` (`MinVersion`/`MaxVersion`/`CipherSuites`/`CurvePreferences`), `x509`.
@@ -168,7 +168,7 @@
   - `*_test.go` skipped by default; included with `diraq:scope=test` when `include_tests=true`.
   - Exact `line`, `offset`, and enclosing `symbol` verification.
   - `FuzzGoScan`.
-- [x] **Implement:** `go/token`, `go/parser`, `go/ast`, `go/constant` analyzer + `cmd/diraq-scanner-go/main.go`.
+- [x] **Implement:** `go/token`, `go/parser`, `go/ast`, `go/constant` analyzer + `cmd/diraq-scanner-go-sources/main.go`.
 
 **M3 Checkpoint:** All 5 scanner plugins built, verified, >= 80% coverage, fuzz-tested, emitting schema-valid CycloneDX 1.7 CBOMs.
 
