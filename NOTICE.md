@@ -7,6 +7,10 @@ This product (`diraq`) includes or depends on third-party software and schema fi
 - Files under `internal/cbom/cbomtest/schemas/` (`bom-1.7.schema.json`, `cryptography-defs.schema.json`, `jsf-0.82.schema.json`, `spdx.schema.json`) are derived from the OWASP CycloneDX Specification.
 - License: Apache License 2.0 (`licenses/Apache-2.0-CycloneDX.txt`).
 
+## Artwork
+
+- The delta in `docs/common/artwork/logo*` is the outline of a glyph of Noto Serif Regular (The Noto Project Authors), licensed under the SIL Open Font License 1.1, which allows it.
+
 ## Go Module Dependencies
 
 Direct Go dependencies declared in `go.mod`:
