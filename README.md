@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/common/artwork/logo-dark.svg">
+    <img alt="diraq: a lowercase delta inside a capital Q" src="docs/common/artwork/logo.svg" width="220">
+  </picture>
+</p>
+
 # diraq
 
 A cryptographic asset scanner: it reads Terraform/OpenTofu HCL, plans, and state, Ansible playbooks and modules, and Go source files with out-of-process scanner plugins and writes a CycloneDX 1.7 Cryptography Bill of Materials (CBOM).
