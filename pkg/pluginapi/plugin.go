@@ -18,8 +18,9 @@ const (
 	// ProtocolVersion is the current wire protocol version.
 	ProtocolVersion = 1
 
-	// MaxMessageSize is the maximum gRPC send/receive message size (64 MiB).
-	MaxMessageSize = 64 * 1024 * 1024
+	// MaxMessageSize is the maximum gRPC send/receive message size (256 MiB: a 200 MiB
+	// file plus Protobuf framing and sibling context files).
+	MaxMessageSize = 256 * 1024 * 1024
 )
 
 // Handshake is the shared HashiCorp go-plugin handshake configuration.

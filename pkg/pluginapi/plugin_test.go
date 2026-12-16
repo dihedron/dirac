@@ -59,8 +59,8 @@ func TestHandshakeConstants(t *testing.T) {
 	if pluginapi.Handshake.MagicCookieValue != "diraq-scanner-v1" {
 		t.Fatalf("MagicCookieValue = %q, want diraq-scanner-v1", pluginapi.Handshake.MagicCookieValue)
 	}
-	if pluginapi.MaxMessageSize != 64*1024*1024 {
-		t.Fatalf("MaxMessageSize = %d, want 64MiB", pluginapi.MaxMessageSize)
+	if pluginapi.MaxMessageSize != 256*1024*1024 {
+		t.Fatalf("MaxMessageSize = %d, want 256MiB", pluginapi.MaxMessageSize)
 	}
 }
 

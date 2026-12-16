@@ -13,12 +13,12 @@ import (
 	"github.com/dihedron/diraq/internal/engine"
 	"github.com/dihedron/diraq/internal/pluginhost"
 	"github.com/dihedron/diraq/pkg/metadata"
-	"github.com/dihedron/diraq/pkg/pluginapi"
 )
 
-// maxScanFileSize reserves 4 MiB below pluginapi.MaxMessageSize (64 MiB) for
-// Protobuf framing and attached sibling context files (up to 2 MiB).
-const maxScanFileSize = pluginapi.MaxMessageSize - 4*1024*1024
+// maxScanFileSize is the largest --max-file-size; the rest of
+// pluginapi.MaxMessageSize (256 MiB) is room for Protobuf framing and attached
+// sibling context files (up to 2 MiB).
+const maxScanFileSize = 200 * 1024 * 1024
 
 // Command implements `diraq scan [flags] <target>...`.
 type Command struct {
@@ -31,7 +31,7 @@ type Command struct {
 	NoGitIgnore            bool          `long:"no-gitignore" description:"Do not honor .gitignore files"`
 	IncludeTests           bool          `long:"include-tests" description:"Include test source files (e.g. *_test.go)"`
 	FollowSymlinks         bool          `long:"follow-symlinks" description:"Follow symlinks within target root"`
-	MaxFileSize            string        `long:"max-file-size" default:"16MiB" description:"Maximum file size per scanned file (at most 60MiB)"`
+	MaxFileSize            string        `long:"max-file-size" default:"16MiB" description:"Maximum file size per scanned file (at most 200MiB)"`
 	Concurrency            int           `long:"concurrency" description:"Maximum concurrent file scans (default NumCPU)"`
 	FileTimeout            time.Duration `long:"file-timeout" default:"30s" description:"Per-file scan RPC timeout"`
 	Timeout                time.Duration `long:"timeout" default:"10m" description:"Overall scan timeout"`
@@ -55,7 +55,7 @@ func (c *Command) Execute(_ []string) error {
 		return command.WrapExit(command.ExitUsage, err)
 	}
 	if maxBytes > maxScanFileSize {
-		return command.WrapExit(command.ExitUsage, fmt.Errorf("--max-file-size %s exceeds maximum supported limit of 60MiB (gRPC message ceiling is 64MiB)", c.MaxFileSize))
+		return command.WrapExit(command.ExitUsage, fmt.Errorf("--max-file-size %s exceeds maximum supported limit of 200MiB (gRPC message ceiling is 256MiB)", c.MaxFileSize))
 	}
 
 	budget, err := command.ParseByteSize(c.DependencyBudget)
