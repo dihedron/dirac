@@ -13,6 +13,7 @@ coverage.html
 *.swp
 .DS_Store
 /build/
+_test/
 
 # local environment and Go workspace
 .env
