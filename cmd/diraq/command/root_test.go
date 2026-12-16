@@ -219,13 +219,13 @@ func TestScanCommandEndToEnd(t *testing.T) {
 	if overflowSize.ExitCode != 2 {
 		t.Fatalf("overflow max-file-size exit = %d, want 2 (stderr=%s)", overflowSize.ExitCode, overflowSize.Stderr)
 	}
-	tooLargeSize := clitest.Run(command.Execute, "scan", "--plugin-dir", pluginDir, "--max-file-size", "100MiB", targetDir)
-	if tooLargeSize.ExitCode != 2 || !strings.Contains(tooLargeSize.Stderr, "60MiB") {
-		t.Fatalf("100MiB max-file-size = (%d, %q), want exit 2 mentioning 60MiB", tooLargeSize.ExitCode, tooLargeSize.Stderr)
+	tooLargeSize := clitest.Run(command.Execute, "scan", "--plugin-dir", pluginDir, "--max-file-size", "300MiB", targetDir)
+	if tooLargeSize.ExitCode != 2 || !strings.Contains(tooLargeSize.Stderr, "200MiB") {
+		t.Fatalf("300MiB max-file-size = (%d, %q), want exit 2 mentioning 200MiB", tooLargeSize.ExitCode, tooLargeSize.Stderr)
 	}
-	maxBoundary := clitest.Run(command.Execute, "scan", "--plugin-dir", pluginDir, "--max-file-size", "60MiB", targetDir)
+	maxBoundary := clitest.Run(command.Execute, "scan", "--plugin-dir", pluginDir, "--max-file-size", "200MiB", targetDir)
 	if maxBoundary.ExitCode != 0 {
-		t.Fatalf("60MiB boundary max-file-size exit = %d, want 0 (stderr=%s)", maxBoundary.ExitCode, maxBoundary.Stderr)
+		t.Fatalf("200MiB boundary max-file-size exit = %d, want 0 (stderr=%s)", maxBoundary.ExitCode, maxBoundary.Stderr)
 	}
 
 	// Scan with --scanners, --compact, --log-format=json.

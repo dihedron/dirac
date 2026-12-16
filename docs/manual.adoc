@@ -140,7 +140,7 @@ diraq scan --plugin-dir ./bin/plugins --scanners terraform-hcl,go-sources --dete
 | `--max-file-size`
 |
 | `16MiB`
-| Maximum file size per scanned file (`KiB`, `MiB`, `GiB`, `KB`, `MB`, `GB`, or bytes). At most `60MiB`, below the 64 MiB gRPC message ceiling; a larger value is a usage error (exit `2`). Larger files are skipped: a file named as a target is logged at `warn`, one found in a directory only at `info`.
+| Maximum file size per scanned file (`KiB`, `MiB`, `GiB`, `KB`, `MB`, `GB`, or bytes). At most `200MiB`, below the 256 MiB gRPC message ceiling; a larger value is a usage error (exit `2`). Larger files are skipped: a file named as a target is logged at `warn`, one found in a directory only at `info`.
 
 | `--concurrency`
 |
@@ -439,7 +439,7 @@ Diraq exposes a public, versioned Go SDK in `github.com/dihedron/diraq/pkg/plugi
 * **Protocol:** HashiCorp `go-plugin` over gRPC (`ProtocolVersion = 1`, `PluginName = "scanner"`).
 * **Magic Cookie:** `DIRAQ_PLUGIN=diraq-scanner-v1`.
 * **Transport Security:** `AutoMTLS: true` (ephemeral mutual TLS negotiated automatically by `go-plugin`).
-* **Message Limits:** 64 MiB max send/receive message size (`pluginapi.MaxMessageSize`). `--max-file-size` stops at 60 MiB to fit the request. A response is not limited: if it exceeds the ceiling, that file fails with `ResourceExhausted`.
+* **Message Limits:** 256 MiB max send/receive message size (`pluginapi.MaxMessageSize`). `--max-file-size` stops at 200 MiB to fit the request. A response is not limited: if it exceeds the ceiling, that file fails with `ResourceExhausted`.
 * **RPC Service (`diraq.scanner.v1.ScannerService`):**
   * `Describe(DescribeRequest) -> DescribeResponse`
   * `Match(MatchRequest) -> MatchResponse`
